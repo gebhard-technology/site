@@ -47,88 +47,109 @@
   <h1>Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
-  <p>I build small native apps for iOS and Android on my own. AI agents write most of the code, and three tools do the rest of the work a release team would normally do: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play. This post walks through the flow I follow for every app, stage by stage, and where each tool fits.</p>
+  <p>I build small native apps for iOS and Android on my own. AI agents write most of the code, and three tools do the work a release team normally would: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
+  <p>Every app follows the same five stages. The agent does the work inside each stage; I approve the gate at the end before the next one starts.</p>
 
-  <h2>The flow at a glance</h2>
-  <p>Every app moves through five stages. Each one ends at a gate that I approve before the next one starts.</p>
-  <table>
-    <thead><tr><th>Stage</th><th>Goal</th><th>Gate</th></tr></thead>
-    <tbody>
-      <tr><td>1. Design</td><td>Know exactly what we're building and how it looks before any code</td><td>Design approved</td></tr>
-      <tr><td>2. Build</td><td>A working app on both platforms that passes every automatic check</td><td>Ready to test</td></tr>
-      <tr><td>3. Test</td><td>Use it on real devices until it feels right</td><td>Ship it</td></tr>
-      <tr><td>4. Release</td><td>Live in both stores with as little clicking as possible</td><td>Live</td></tr>
-      <tr><td>5. Maintain</td><td>Keep it working and allowed in the stores, with little of my time</td><td>Monthly check</td></tr>
-    </tbody>
-  </table>
-  <p>The agents do the work inside each stage. I make the decisions at the gates.</p>
+  <div class="flow-legend" aria-hidden="true">
+    <span><i class="dot" style="--c: var(--stage-1)"></i>Agent</span>
+    <span class="me"><i class="dot"></i>Me</span>
+    <span class="tools"><i class="dot"></i>Tools</span>
+  </div>
 
-  <h2>1. Design</h2>
-  <p><strong>Agent:</strong> writes the spec (screens, features, what's stored on the device, what "done" means) and a design document that locks the visual style.</p>
-  <p><strong>Me:</strong> pick the idea and the name, and create the repository from a template. The template already contains the iOS and Android projects, the GitHub Actions workflows and the fastlane setup, so a new app starts with a working pipeline on day one. A bootstrap script fills in the app's name, Android package name and iOS bundle ID. Those two identifiers can never change after the first upload, so they come from one script instead of being typed by hand.</p>
-  <p><strong>Secrets:</strong> this is also when I add the app's secrets to the new repository. Ten in total, copied from a password manager:</p>
-  <ul>
+  <div class="flow">
+    <section class="stage">
+      <div class="num">01</div>
+      <h2>Design</h2>
+      <p class="goal">Know exactly what we're building and how it looks before any code.</p>
+      <div class="lane"><div class="who"><i class="dot"></i>Agent</div><ul><li>Writes the spec: screens, features, what's stored, what "done" means</li><li>Writes a design document that locks the visual style</li></ul></div>
+      <div class="lane me"><div class="who"><i class="dot"></i>Me</div><ul><li>Picks the idea and the name</li><li>Creates the repo from the template</li><li>Adds the ten secrets from the password manager</li></ul></div>
+      <div class="lane tools"><div class="who"><i class="dot"></i>Tools</div><ul><li>Template repo with workflows and fastlane built in</li><li>Bootstrap script sets the permanent package name and bundle ID</li></ul></div>
+      <div class="gate">Gate: <span>design approved</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">02</div>
+      <h2>Build</h2>
+      <p class="goal">A working app on both platforms that passes every automatic check.</p>
+      <div class="lane"><div class="who"><i class="dot"></i>Agent</div><ul><li>Builds in small pull requests, iOS and Android together</li><li>Reviews its own changes against the repo's rules</li></ul></div>
+      <div class="lane me"><div class="who"><i class="dot"></i>Me</div><ul><li>Gives feedback on how it works, looks and feels</li></ul></div>
+      <div class="lane tools"><div class="who"><i class="dot"></i>Tools</div><ul><li>GitHub Actions on every PR: tests, lint, builds, screenshots</li><li>Policy checks fail the build on tracking or ad code</li></ul></div>
+      <div class="gate">Gate: <span>ready to test</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">03</div>
+      <h2>Test</h2>
+      <p class="goal">Use it on real devices until it feels right.</p>
+      <div class="lane"><div class="who"><i class="dot"></i>Agent</div><ul><li>Gets builds onto devices</li><li>Writes a short test checklist</li><li>Turns notes into issues and fixes</li></ul></div>
+      <div class="lane me"><div class="who"><i class="dot"></i>Me</div><ul><li>Tests on phone and tablet, portrait and landscape</li><li>Gives feedback in plain words</li></ul></div>
+      <div class="lane tools"><div class="who"><i class="dot"></i>Tools</div><ul><li>TestFlight for iPhone and iPad</li><li>Android emulator and Play's internal testing track</li></ul></div>
+      <div class="gate">Gate: <span>ship it</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">04</div>
+      <h2>Release</h2>
+      <p class="goal">Live in both stores with as little clicking as possible.</p>
+      <div class="lane"><div class="who"><i class="dot"></i>Agent</div><ul><li>Writes store text, privacy answers and release notes</li><li>Proposes the version number</li></ul></div>
+      <div class="lane me"><div class="who"><i class="dot"></i>Me</div><ul><li>Runs the release workflows</li><li>Creates each app record once</li><li>Presses Submit and Release</li></ul></div>
+      <div class="lane tools"><div class="who"><i class="dot"></i>Tools</div><ul><li>fastlane signs and uploads to TestFlight, then submits for review</li><li>fastlane uploads to Play internal testing, then promotes</li><li>Build number from the Actions run number</li></ul></div>
+      <div class="gate">Gate: <span>live</span></div>
+    </section>
+
+    <section class="stage">
+      <div class="num">05</div>
+      <h2>Maintain</h2>
+      <p class="goal">Keep it working and allowed in the stores, with little of my time.</p>
+      <div class="lane"><div class="who"><i class="dot"></i>Agent</div><ul><li>Monthly health check</li><li>Rebuilds a month before store deadlines</li><li>Moves shared fixes into the template</li></ul></div>
+      <div class="lane me"><div class="who"><i class="dot"></i>Me</div><ul><li>Reads the summary</li><li>Tests and releases updates</li></ul></div>
+      <div class="lane tools"><div class="who"><i class="dot"></i>Tools</div><ul><li>CI still green on main</li><li>Crash reports from the stores' own consoles</li></ul></div>
+      <div class="gate">Every month</div>
+    </section>
+  </div>
+
+  <h2>GitHub Actions</h2>
+  <p>Every pull request runs two workflows. The Android one runs unit tests and lint, builds the app, renders phone and tablet screenshots and produces a signed release bundle. The iOS one builds for the simulator on a macOS runner. Path filters keep an Android-only change from spending macOS minutes, which cost about ten times as much.</p>
+  <p>The most useful checks are policy checks. The apps collect no data, so the build fails if an Android release asks for network or advertising-ID permissions, or if tracking or ad frameworks show up in the iOS code. A rule written only in a prompt gets followed most of the time. A rule written as a failing check gets followed every time, and the error tells the agent exactly what to fix.</p>
+  <p>Releases are separate workflows that I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging.</p>
+
+  <h2>Secrets</h2>
+  <p>Each app repository holds ten secrets, added in Design so nothing blocks the first release:</p>
+  <ul class="plain">
     <li><strong>Android (5):</strong> the upload keystore, its passwords and alias, and a Google Play service account key.</li>
-    <li><strong>Apple (5):</strong> an App Store Connect API key (key file, key ID and issuer ID) and the Apple Distribution certificate with its password.</li>
+    <li><strong>Apple (5):</strong> an App Store Connect API key (key file, key ID, issuer ID) and the Apple Distribution certificate with its password.</li>
   </ul>
-  <p>Adding them up front means nothing blocks the first release later. They can also be set once as organization secrets and shared by every app repository.</p>
+  <p>They can also be set once as organization secrets and shared by every app repository.</p>
 
-  <h2>2. Build</h2>
-  <p><strong>Agent:</strong> builds the app in small pull requests, iOS and Android side by side, and reviews its own changes against the repository's written rules before asking for review.</p>
-  <p><strong>GitHub Actions:</strong> runs on every pull request.</p>
-  <ul>
-    <li><strong>Android:</strong> unit tests, lint, a build, phone and tablet screenshots, and a signed release bundle.</li>
-    <li><strong>iOS:</strong> a simulator build on a macOS runner.</li>
-    <li><strong>Policy checks:</strong> the build fails if an Android release asks for network or advertising-ID permissions, or if tracking or ad frameworks show up in the iOS code. These back up the "no data collected" answers in the store privacy forms.</li>
+  <h2>fastlane</h2>
+  <p>fastlane does the store work inside the release workflows:</p>
+  <ul class="plain">
+    <li><strong>iOS:</strong> one lane archives the app, signs it in a temporary keychain and uploads it to TestFlight. A second creates the App Store version, uploads the screenshots and "What's New" text, attaches the tested build and submits it for review. The same lane runs from my Mac with one command, to save on macOS runners.</li>
+    <li><strong>Android:</strong> fastlane uploads the signed bundle, store listing and screenshots to the internal testing track, then promotes the tested build to production after Google's pre-launch report.</li>
   </ul>
-  <p>This is where most of the value is. A rule written only in a prompt gets followed most of the time. A rule written as a failing CI check gets followed every time, and the error tells the agent exactly what to fix.</p>
-  <p><strong>Gate:</strong> CI is green, the review is clean, and the agent posts "ready to test" with links to the builds.</p>
+  <p>A few steps stay manual: neither store's API can create a new app record, Google requires each app's first bundle to be uploaded by hand, and some privacy and content forms only exist in the store consoles. The agent writes every answer ahead of time, so those steps are click-through.</p>
 
-  <h2>3. Test</h2>
-  <p><strong>Agent:</strong> gets the app onto devices (the Android emulator, and TestFlight for iPhone and iPad), writes a short test checklist, and turns my notes into issues and fixes.</p>
-  <p><strong>Me:</strong> use the app on real devices, in portrait and landscape, on phone and tablet, and give feedback in plain words. Every fix comes back as a pull request through the same CI.</p>
-  <p><strong>Gate:</strong> "ship it."</p>
-
-  <h2>4. Release</h2>
-  <p>Releases are run by hand from the GitHub Actions tab, so shipping is a deliberate decision, not a side effect of merging. Inside each release workflow, fastlane does the store work using the secrets added in Design.</p>
-  <p><strong>iOS (App Store):</strong></p>
-  <ul>
-    <li>A release workflow archives the app, signs it with the distribution certificate in a temporary keychain, and uploads it to TestFlight with the App Store Connect API key.</li>
-    <li>A second workflow creates the App Store version, uploads the screenshots and "What's New" text, attaches the tested build and submits it for review.</li>
-    <li>macOS runners cost about ten times as much as Linux ones, so the same fastlane lane can also run from my Mac with one command.</li>
-  </ul>
-  <p><strong>Android (Google Play):</strong></p>
-  <ul>
-    <li>A release workflow builds and signs the bundle, re-runs the policy checks, and uploads the bundle, store listing and screenshots to the internal testing track with the service account.</li>
-    <li>Google runs its pre-launch report on real devices, and the same workflow then promotes the tested build to production.</li>
-  </ul>
-  <p><strong>Version numbers:</strong> the version people see (1.1.0) is chosen in the release pull request. The build number comes from the GitHub Actions run number, so it always goes up and nobody edits it by hand.</p>
-  <p><strong>What stays manual:</strong> neither store's API can create a new app record, Google requires each app's first bundle to be uploaded by hand, and a few privacy and content forms only exist in the store consoles. The agent writes every answer ahead of time, so those steps are click-through.</p>
-  <p><strong>Gate:</strong> "live" in both stores.</p>
-
-  <h2>5. Maintain</h2>
-  <ul>
-    <li><strong>Monthly health check:</strong> CI still green, dependency updates, and crash reports from the stores' own consoles.</li>
-    <li><strong>Platform deadlines:</strong> Apple requires a recent Xcode and SDK each spring, and Google a recent Android target each August. The agent rebuilds through the same pipeline a month ahead.</li>
-    <li><strong>Template fixes:</strong> anything that helps every app goes back into the template, so the next app starts with it.</li>
-  </ul>
-
-  <h2>How the secrets stay safe</h2>
-  <ul>
-    <li>Secrets live only in GitHub's encrypted secrets and a password manager, never in the repository.</li>
-    <li>Agents reference secrets by name in workflows; they never see the values.</li>
-    <li>Signing files exist only for the job that needs them and are deleted when it ends.</li>
-    <li>API keys replace account passwords, so no two-factor prompts reach CI.</li>
-    <li>Android uses Play App Signing: Google holds the app signing key, so a lost upload key can be reset.</li>
-  </ul>
-
-  <h2>Lessons</h2>
-  <ul>
-    <li><strong>Start from a template.</strong> The pipeline is built once and every app inherits it.</li>
-    <li><strong>Encode rules as checks.</strong> Anything that must always be true belongs in CI.</li>
-    <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review.</li>
-    <li><strong>Keep people at the gates.</strong> Agents move fast inside a stage; a person decides when it's done.</li>
-  </ul>
+  <div class="split">
+    <div class="box">
+      <h2>How the secrets stay safe</h2>
+      <ul>
+        <li>Only in GitHub's encrypted secrets and a password manager, never in the repo</li>
+        <li>Agents reference secrets by name; they never see the values</li>
+        <li>Signing files exist only for the job that needs them</li>
+        <li>API keys instead of account passwords, so no two-factor prompts in CI</li>
+        <li>Play App Signing: a lost upload key can be reset</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>Lessons</h2>
+      <ul>
+        <li><strong>Start from a template.</strong> Build the pipeline once; every app inherits it.</li>
+        <li><strong>Encode rules as checks.</strong> Anything that must always be true belongs in CI.</li>
+        <li><strong>Make releases boring.</strong> A release is a button and a review.</li>
+        <li><strong>Keep people at the gates.</strong> Agents move fast inside a stage; a person decides when it's done.</li>
+      </ul>
+    </div>
+  </div>
 
   <p>Gebhard Technology helps teams set up CI/CD, release automation and AI-assisted development, and review what it produces. <a href="../../index.html#contact">Get in touch</a>.</p>
   </article>
