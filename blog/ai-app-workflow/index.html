@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI-Assisted iOS &amp; Android Pipeline</title>
+<title>An AI-Assisted iOS &amp; Android Pipeline</title>
 <meta name="description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
-<meta property="og:title" content="AI-Assisted iOS &amp; Android Pipeline">
+<meta property="og:title" content="An AI-Assisted iOS &amp; Android Pipeline">
 <meta property="og:description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="AI-Assisted iOS &amp; Android Pipeline">
+<meta property="og:image:alt" content="An AI-Assisted iOS &amp; Android Pipeline">
 <meta property="og:site_name" content="Gebhard Technology">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI-Assisted iOS & Android Pipeline","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"An AI-Assisted iOS & Android Pipeline","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
 </script>
 <link rel="preload" href="../../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../styles.css">
@@ -44,12 +44,12 @@
 
 <main class="sub" id="main" tabindex="-1">
   <article>
-  <h1>AI-Assisted iOS &amp; Android Pipeline</h1>
+  <h1>An AI-Assisted iOS &amp; Android Pipeline</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
   <p>I build small native apps for iOS and Android on my own. AI agents write most of the code, and three tools do the work a release team normally would: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
   <p>Every app follows the same path: design once, then build, test and release iOS first, then Android. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also make the calls only a person can make, and each stage ends when I approve its gate.</p>
-  <p>The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the repos it needs checked out. Everything from the first idea up to real-device testing happens there, and I can follow and steer it from my phone. My own Mac and devices only come in when it is time to hold the app in my hands.</p>
+  <p>The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the repos it needs checked out. Everything from the first idea up to real-device testing happens there, and I can follow and steer it from my phone. Agents never touch a real device: CI builds the app and renders screenshots, and Google's pre-launch report runs it on Google's test devices, but testing on real phones and tablets is mine, on my own Mac and devices.</p>
 
   <div class="flow-legend" aria-hidden="true">
     <span><i class="tag agent">Agent</i> an AI agent</span>
@@ -63,15 +63,15 @@
       <h3>Design</h3>
       <p class="goal">Know exactly what we're building and how it looks before any code.</p>
       <ol class="steps">
-        <li><span class="tag me">Me</span> Pick the next idea with the business agent, which researches the options.</li>
-        <li><span class="tag agent">Agent</span> Suggests names, checked against both stores and trademarks, and writes the kickoff message for the app's own agent.</li>
+        <li><span class="tag me">Me</span> <span class="tag agent">Agent</span> Pick the next idea with the business agent, then go back and forth on the MVP feature set and the design until both are tight.</li>
+        <li><span class="tag agent">Agent</span> Suggests names, checked against both stores and trademarks, and writes the kickoff message for the app's own agent. I pick the name carefully: it sets IDs that can never change.</li>
         <li><span class="tag me">Me</span> Create the repository from the template and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
         <li><span class="tag me">Me</span> Start the app's agent: a new Claude Code remote session with the app repo, the website repo and the shared rules checked out, plus the kickoff message. That session owns the app from here on.</li>
-        <li><span class="tag agent">Agent</span> Writes the spec: screens, features, what's stored on the device, what "done" means.</li>
-        <li><span class="tag me">Me</span> Prove the look in the Gemini app and make a few anchor images the rest of the art should match.</li>
-        <li><span class="tag agent">Agent</span> Writes the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
-        <li><span class="tag me">Me</span> Approve, and start the art script.</li>
-        <li><span class="tag ci">CI</span> The script generates the rest of the art through the Gemini image API, one asset at a time.</li>
+        <li><span class="tag agent">Agent</span> Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
+        <li><span class="tag me">Me</span> Describe the style and the images I want, up front: the medium, mood, colors and what each screen needs. Then prove the look in the Gemini app and make a few anchor images the rest of the art should match.</li>
+        <li><span class="tag agent">Agent</span> Turns my description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
+        <li><span class="tag agent">Agent</span> Once the repo is generated, runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
+        <li><span class="tag me">Me</span> Review the art in a pull request.</li>
       </ol>
       <div class="gate">Gate: <span>"design approved"</span></div>
     </section>
@@ -183,14 +183,35 @@
   <div class="box outline">
     <p>App art comes from Google's Gemini image model, driven by a small script in the template rather than a chat window, so a whole set looks like one batch.</p>
     <ol>
-      <li><strong>Anchor images first.</strong> I try the look by hand in the Gemini app until a few images feel right. Those become reference images for everything else.</li>
+      <li><strong>I describe it up front.</strong> Before anything is generated, I write down the style and the images I want: the medium, mood, colors and what each screen needs. The agent works from that, not from guesses.</li>
+      <li><strong>Anchor images.</strong> I try the look by hand in the Gemini app until a few images feel right. Those become reference images for everything else.</li>
       <li><strong>A style lock.</strong> <code>design.md</code> holds the rules added to every prompt: the medium, the background, exact color descriptions, and negative constraints such as "no outlines, no text, no watermarks".</li>
       <li><strong>An asset queue.</strong> <code>manifest.json</code> lists every image the app needs, made from the spec: an id, output path, reference images, scene prompt, aspect ratio and status.</li>
-      <li><strong>The script works the queue.</strong> For each pending asset it sends the scene prompt, the style lock and the reference images to the Gemini API, saves the result at the right path and size, logs the prompt and output, and marks it done. A rejected image goes back in the queue with a revised prompt.</li>
+      <li><strong>The agent runs the script.</strong> Once the repo is generated, the agent starts the art script, which works the queue. For each pending asset it sends the scene prompt, the style lock and the reference images to the Gemini API, saves the result at the right path and size, logs the prompt and output, and marks it done. A rejected image goes back in the queue with a revised prompt.</li>
       <li><strong>Review in a pull request.</strong> Accepted images and the run log are committed to a branch, so I can review the whole set, even from a phone, before it merges.</li>
       <li><strong>The key stays out of reach.</strong> The Gemini API key is saved as a network secret on the agent's environment, and a proxy adds it to requests to Google's API. It is never in a file, an environment variable or a prompt.</li>
     </ol>
     <p>When the API is rate limited, the same queue can be worked through the Gemini web app instead, with the same style lock and checks.</p>
+  </div>
+
+  <h2 class="track" id="cost">What it costs</h2>
+  <div class="box outline">
+    <p>I run this on a deliberately low-cost setup:</p>
+    <table>
+      <thead><tr><th>Item</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Claude subscription (the agents and their remote sessions)</td><td>$20 a month</td></tr>
+        <tr><td>Apple Developer Program</td><td>$99 a year</td></tr>
+        <tr><td>Google Play developer account</td><td>$25 once</td></tr>
+        <tr><td>Gemini image API</td><td>Free credits</td></tr>
+        <tr><td>GitHub, including Actions (2,000 free minutes a month for private repos)</td><td>Free</td></tr>
+        <tr><td>fastlane, Xcode, Android Studio and the emulator, TestFlight</td><td>Free</td></tr>
+        <tr><td>Website on GitHub Pages, DNS and email routing on Cloudflare</td><td>Free</td></tr>
+        <tr><td>Domain name</td><td>About $10 a year</td></tr>
+        <tr><td>Password manager for the keys</td><td>About $3 a month</td></tr>
+      </tbody>
+    </table>
+    <p>That is roughly $400 a year, plus $25 once, on a Mac and iPhone I already own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
   </div>
 
   <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
@@ -211,22 +232,13 @@
     <p>Review and merge all code, pick and approve, create repos and app records, add the secrets, test on real devices, fill in the store forms only people can, press Submit and Release, set prices and pay for accounts.</p>
   </div>
   <div class="box">
-    <h3>How the secrets stay safe</h3>
-    <ul>
-      <li>Only in GitHub's encrypted secrets and a password manager, never in the repo.</li>
-      <li>Agents reference secrets by name in workflows; they never see the values.</li>
-      <li>Signing files exist only for the job that needs them and are deleted when it ends.</li>
-      <li>API keys instead of account passwords, so no two-factor prompts in CI.</li>
-      <li>Play App Signing: Google holds the app signing key, so a lost upload key can be reset.</li>
-    </ul>
-  </div>
-  <div class="box">
     <h3>Lessons</h3>
     <ul>
       <li><strong>Start from a template.</strong> Build the pipeline once; every app inherits it.</li>
       <li><strong>Encode rules as checks.</strong> A rule in a prompt is followed most of the time; a failing CI check is followed every time.</li>
       <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review.</li>
       <li><strong>Lock the style before generating.</strong> A written style lock and reference images do more for consistency than any single prompt.</li>
+      <li><strong>Get the name right the first time.</strong> The name sets the package name and bundle ID, which can never change after the first upload, plus the store listings and web pages. Check it against both stores and trademarks before creating the repo.</li>
       <li><strong>Keep people at the gates.</strong> Agents move fast inside a stage; a person decides when it's done.</li>
     </ul>
   </div>
