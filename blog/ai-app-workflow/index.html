@@ -44,12 +44,14 @@
 
 <main class="sub" id="main" tabindex="-1">
   <article>
-  <h1>An AI-Assisted iOS &amp; Android Pipeline</h1>
+  <h1>My AI-Assisted iOS &amp; Android Workflow</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
-  <p>I build small native apps for iOS and Android on my own. AI agents write most of the code, and three tools do the work a release team normally would: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
-  <p>Every app follows the same path: design once, then build, test and release iOS first, then Android. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also make the calls only a person can make, and each stage ends when I approve its gate.</p>
-  <p>The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the repos it needs checked out. Everything from the first idea up to real-device testing happens there, and I can follow and steer it from my phone. Agents never touch a real device: CI builds the app and renders screenshots, and Google's pre-launch report runs it on Google's test devices, but testing on real phones and tablets is mine, on my own Mac and devices.</p>
+  <p>I haven't touched mobile dev since college. My goal with this project was to learn and build things that were useful to me while keeping the cost low.</p>
+
+  <p>Every app follows the same path: design once, build, test and release iOS first followed by Android ports. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the git repos it needs checked out. I can follow and steer it from my phone or laptop. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also test on real devices and make the calls only a person can make.</p>
+
+  <p>Three tools do the release work: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
 
   <div class="flow-legend" aria-hidden="true">
     <span><i class="tag agent">Agent</i> an AI agent</span>
