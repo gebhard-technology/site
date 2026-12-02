@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents</title>
+<title>AI-Assisted iOS &amp; Android Pipeline</title>
 <meta name="description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
-<meta property="og:title" content="Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents">
+<meta property="og:title" content="AI-Assisted iOS &amp; Android Pipeline">
 <meta property="og:description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents">
+<meta property="og:image:alt" content="AI-Assisted iOS &amp; Android Pipeline">
 <meta property="og:site_name" content="Gebhard Technology">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"AI-Assisted iOS & Android Pipeline","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
 </script>
 <link rel="preload" href="../../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../styles.css">
@@ -44,11 +44,11 @@
 
 <main class="sub" id="main" tabindex="-1">
   <article>
-  <h1>Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents</h1>
+  <h1>AI-Assisted iOS &amp; Android Pipeline</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
   <p>I build small native apps for iOS and Android on my own. AI agents write most of the code, and three tools do the work a release team normally would: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
-  <p>Every app follows the same path: design once, then build, test and release iOS first, then Android. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. I make the calls only a person can make, and each stage ends when I approve its gate.</p>
+  <p>Every app follows the same path: design once, then build, test and release iOS first, then Android. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also make the calls only a person can make, and each stage ends when I approve its gate.</p>
   <p>The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the repos it needs checked out. Everything from the first idea up to real-device testing happens there, and I can follow and steer it from my phone. My own Mac and devices only come in when it is time to hold the app in my hands.</p>
 
   <div class="flow-legend" aria-hidden="true">
@@ -88,7 +88,7 @@
         <li><span class="tag agent">Agent</span> Builds the app in small pull requests, iPhone and iPad together.</li>
         <li><span class="tag ci">CI</span> GitHub Actions runs on every pull request: a simulator build and a check that fails if tracking or ad frameworks appear.</li>
         <li><span class="tag agent">Agent</span> Lead developer review of every pull request against the repo's written rules.</li>
-        <li><span class="tag me">Me</span> Give feedback on how it works, looks and feels.</li>
+        <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback on how it works, looks and feels.</li>
       </ol>
       <div class="gate">Gate: <span>"ready to test"</span></div>
     </section>
@@ -129,7 +129,7 @@
         <li><span class="tag agent">Agent</span> Builds the Android version to match the shipped iOS app, in small pull requests, reusing the art and web pages.</li>
         <li><span class="tag ci">CI</span> GitHub Actions on every pull request: unit tests, lint, phone and tablet screenshots, a signed release bundle, and a check that fails if the app asks for network or advertising-ID permissions.</li>
         <li><span class="tag agent">Agent</span> Lead developer review of every pull request.</li>
-        <li><span class="tag me">Me</span> Give feedback.</li>
+        <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback.</li>
       </ol>
       <div class="gate">Gate: <span>"ready to test"</span></div>
     </section>
@@ -208,7 +208,7 @@
   </div>
   <div class="box">
     <h3>Only I can</h3>
-    <p>Pick and approve, create repos and app records, add the secrets, test on real devices, fill in the store forms only people can, press Submit and Release, set prices and pay for accounts.</p>
+    <p>Review and merge all code, pick and approve, create repos and app records, add the secrets, test on real devices, fill in the store forms only people can, press Submit and Release, set prices and pay for accounts.</p>
   </div>
   <div class="box">
     <h3>How the secrets stay safe</h3>
