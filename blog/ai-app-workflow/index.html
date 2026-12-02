@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>An AI-Assisted iOS &amp; Android Pipeline</title>
+<title>My AI-Assisted iOS &amp; Android Workflow</title>
 <meta name="description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
-<meta property="og:title" content="An AI-Assisted iOS &amp; Android Pipeline">
+<meta property="og:title" content="My AI-Assisted iOS &amp; Android Workflow">
 <meta property="og:description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="An AI-Assisted iOS &amp; Android Pipeline">
+<meta property="og:image:alt" content="My AI-Assisted iOS &amp; Android Workflow">
 <meta property="og:site_name" content="Gebhard Technology">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"An AI-Assisted iOS & Android Pipeline","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"My AI-Assisted iOS & Android Workflow","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
 </script>
 <link rel="preload" href="../../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../styles.css">
@@ -150,7 +150,7 @@
 
   <h2 class="track">4 &middot; Release Android</h2>
   <div class="stages">
-    <section class="stage" style="--c: var(--stage-4)">
+    <section class="stage" style="--c: var(--stage-3)">
       <div class="num">Android 3</div>
       <h3>Release on Google Play</h3>
       <p class="goal">Live on Google Play, with every later build uploading itself.</p>
@@ -209,11 +209,11 @@
         <tr><td>GitHub, including Actions (2,000 free minutes a month for private repos)</td><td>Free</td></tr>
         <tr><td>fastlane, Xcode, Android Studio and the emulator, TestFlight</td><td>Free</td></tr>
         <tr><td>Website on GitHub Pages, DNS and email routing on Cloudflare</td><td>Free</td></tr>
-        <tr><td>Domain name</td><td>About $10 a year</td></tr>
-        <tr><td>Password manager for the keys</td><td>About $3 a month</td></tr>
+        <tr><td>Domain name</td><td>Already paid for</td></tr>
+        <tr><td>Password manager for the keys</td><td>Already paid for</td></tr>
       </tbody>
     </table>
-    <p>That is roughly $400 a year, plus $25 once, on a Mac and iPhone I already own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
+    <p>That is about $340 a year, plus $25 once. The domain, password manager, Mac and iPhone are things I already pay for or own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
   </div>
 
   <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
