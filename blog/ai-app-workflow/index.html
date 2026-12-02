@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents</title>
-<meta name="description" content="A technical walkthrough of the pipeline I use to ship native iOS and Android apps: a template repo, GitHub Actions CI, fastlane release lanes, signing keys and secrets, and AI agents working inside it.">
+<meta name="description" content="A detailed walkthrough of the pipeline I use to ship native iOS and Android apps: GitHub Actions workflows, fastlane lanes, how every signing key and store credential is created and used, versioning from run numbers, and AI agents working inside it.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta property="og:title" content="Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents">
-<meta property="og:description" content="A technical walkthrough of the pipeline I use to ship native iOS and Android apps: a template repo, GitHub Actions CI, fastlane release lanes, signing keys and secrets, and AI agents working inside it.">
+<meta property="og:description" content="A detailed walkthrough of the pipeline I use to ship native iOS and Android apps: GitHub Actions workflows, fastlane lanes, how every signing key and store credential is created and used, versioning from run numbers, and AI agents working inside it.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -47,116 +47,497 @@
   <h1>Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
-  <p>I build small native apps for iOS and Android as a one-person company. AI coding agents write most of the code, so the engineering effort goes into the pipeline around them: a template repository, CI that rejects bad changes, and release automation that takes a merged pull request to the App Store and Google Play with very little clicking. This post walks through that setup: the GitHub Actions workflows, the fastlane lanes, and how signing keys and secrets are handled.</p>
+  <p>I build small native apps for iOS and Android as a one-person company. AI coding agents write most of the code, so most of my engineering time goes into the pipeline around them: a template repository, CI that rejects bad changes, and release automation that takes a merged pull request to TestFlight and Google Play's internal track without anyone opening Xcode or Play Console. This post goes through that pipeline in detail: the GitHub Actions workflows, the fastlane lanes, how every signing key and store credential is created and consumed, and how version numbers are set. The excerpts are from the real files, trimmed, with identifiers replaced by placeholders such as <code>com.example.app</code>.</p>
 
-  <h2>The repository template</h2>
-  <p>Every app starts from one template repository: a SwiftUI app generated with XcodeGen, a Kotlin and Jetpack Compose Android app, the CI workflows, a Fastfile and the store metadata folders. The template carries placeholders such as <code>__APP_NAME__</code> and <code>__PKG__</code>, and a bootstrap script fills them in:</p>
-  <pre><code>./scripts/new-app.sh "Example App" example-app
-# name, slug, Android applicationId com.example.exampleapp,
-# iOS bundle ID, Swift and Kotlin class names, package folders</code></pre>
-  <p>The script matters more than it looks. The Android package name and the iOS bundle ID are permanent once the first build is uploaded, so they are derived from the slug in one place instead of typed by hand. The template's own CI runs the script with a sample name, so the template is tested the same way a real app is.</p>
-  <p>Fixes that help every app go back into the template, so the next app starts with them.</p>
+  <h2>The pipeline at a glance</h2>
+  <pre><code>agent branch -&gt; pull request -&gt; CI: tests, lint, screenshots,
+                                    signed build, policy checks
+                                         |
+                       human review &lt;----+
+                            | merge
+                            v
+                          main
+            +---------------+----------------+
+            |                                |
+   tag v1.2.3 (or dispatch)        ios-release.sh 1.2.3 on a Mac
+   android-release.yml             (or ios-release.yml, macOS runner)
+            | supply --track internal        | upload_to_testflight
+            v                                v
+   Play internal testing           TestFlight
+            | test on devices                | test on devices
+            v                                v
+   promote to production           ios-submit.yml: deliver
+            | Play review                    | App Review
+            v                                v
+   Google Play                     press Release: App Store</code></pre>
+  <p>There are five workflows per app repository: <code>android.yml</code> and <code>ios.yml</code> for CI, <code>android-release.yml</code>, <code>ios-release.yml</code> and <code>ios-submit.yml</code> for releases. One <code>Fastfile</code> holds the iOS lanes; Android uses fastlane's <code>supply</code> directly from the workflow. Two steps always stay with a person: merging, and the final release button in each store.</p>
+
+  <h2>The template repository</h2>
+  <p>Every app starts from one template: a SwiftUI app described by an XcodeGen <code>project.yml</code> (the <code>.xcodeproj</code> is generated, never edited or reviewed), a Kotlin and Jetpack Compose app, the five workflows, the Fastfile, a pinned <code>Gemfile.lock</code> and the store metadata folders. Placeholders such as <code>__APP_NAME__</code> and <code>__PKG__</code> are filled in by a bootstrap script:</p>
+  <pre><code>NAME="${1:?App name}"
+SLUG="${2:?slug, e.g. example-app}"
+PKG="$(echo "$SLUG" | tr -d '-' | tr '[:upper:]' '[:lower:]')"
+CLASS="$(echo "$NAME" | sed -E 's/[^A-Za-z0-9 ]//g' \
+  | awk '{for(i=1;i&lt;=NF;i++){$i=toupper(substr($i,1,1)) substr($i,2)}}1' | tr -d ' ')"
+grep -rlI --exclude-dir=.git --exclude=new-app.sh \
+  -e '__APP_NAME__' -e '__APP_SLUG__' -e '__PKG__' -e '__APP_CLASS__' . |
+while read -r f; do
+  sed -i.bak -e "s/__APP_NAME__/$NAME/g" -e "s/__APP_SLUG__/$SLUG/g" \
+             -e "s/__PKG__/$PKG/g" -e "s/__APP_CLASS__/$CLASS/g" "$f"
+  rm -f "$f.bak"
+done</code></pre>
+  <p>The Android <code>applicationId</code> and the iOS bundle ID are permanent once the first build is uploaded, so both are derived from the slug in one place instead of typed twice. <code>sed -i.bak</code> followed by <code>rm</code> is the portable form that works with both GNU and BSD sed, so the script runs the same on a Mac and on a Linux runner.</p>
+  <p>The template has no app of its own, so its CI tests itself by bootstrapping a sample app first. Every CI workflow starts with this step, which is a no-op in a real app:</p>
+  <pre><code>- name: Fill placeholders with a sample app (template repo only)
+  run: |
+    if grep -rqI --exclude-dir=.git --exclude=new-app.sh --exclude=*.yml '__PKG__' .; then
+      ./scripts/new-app.sh "Sample App" sample-app
+    fi</code></pre>
+  <p>The release workflows use the same test the other way round, and refuse to run while placeholders remain, so the template can never be shipped by accident.</p>
 
   <h2>CI on every pull request</h2>
-  <p>Agents open pull requests; nothing goes to <code>main</code> directly. Two workflows run on each pull request, filtered by path so an Android-only change doesn't spend macOS minutes.</p>
-  <table>
-    <thead><tr><th>Workflow</th><th>Runner</th><th>What it checks</th></tr></thead>
-    <tbody>
-      <tr><td><code>android.yml</code></td><td>ubuntu-latest</td><td>Unit tests, Android lint, debug build, phone and tablet screenshots rendered with Roborazzi, a signed release bundle when the signing secrets are present, and a merged-manifest permission check</td></tr>
-      <tr><td><code>ios.yml</code></td><td>macOS</td><td>Generates the Xcode project with XcodeGen, builds for the simulator with signing turned off, and scans the source for ads or tracking frameworks</td></tr>
-    </tbody>
-  </table>
-  <p>The policy checks are plain shell steps. For example, the store privacy answers say the app collects no data, so the Android job fails if any dependency adds network or advertising-ID permissions to the release manifest:</p>
-  <pre><code>manifest=$(find app/build/intermediates -path '*release*' \
-  -name AndroidManifest.xml | grep -i merged | head -1)
+  <p>Agents work on branches and open pull requests; nothing is pushed to <code>main</code>. Each platform has its own workflow, filtered by path:</p>
+  <pre><code>on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:</code></pre>
+  <p>The path filters matter for cost. GitHub bills macOS runner minutes at ten times the Linux rate, so an Android-only or documentation-only change must not start the iOS job. <code>workflow_dispatch</code> is there so a run can be repeated by hand without an empty commit.</p>
+
+  <h3>Android: tests, lint, screenshots and a signed bundle</h3>
+  <pre><code>jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    env:
+      HAS_UPLOAD_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Store screenshots
+        run: ./gradlew recordRoborazziDebug
+      - uses: actions/upload-artifact@v5
+        with:
+          name: play-store-screenshots
+          path: android/app/build/outputs/roborazzi/*.png
+
+      - name: Decode upload key
+        if: env.HAS_UPLOAD_KEY == 'true'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode &gt; "$RUNNER_TEMP/upload.jks"
+
+      - name: Release bundle
+        env:
+          UPLOAD_KEYSTORE_FILE: ${{ env.HAS_UPLOAD_KEY == 'true' &amp;&amp; format('{0}/upload.jks', runner.temp) || '' }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease</code></pre>
+  <p>A few details are deliberate:</p>
+  <ul class="plain">
+    <li><strong>Conditional signing.</strong> The <code>secrets</code> context can't be used directly in a step's <code>if:</code>, so the job turns "is this secret set?" into the boolean <code>HAS_UPLOAD_KEY</code> once. The same workflow then works in the template and in forks, where the secret is empty and the bundle is built unsigned, and in an app repo, where it is signed. The artifact name says which: <code>release-aab-signed</code> or <code>release-aab-unsigned</code>.</li>
+    <li><strong>Screenshots from tests.</strong> Roborazzi renders Compose screens on the JVM through Robolectric, so phone and tablet store screenshots come out of a normal unit-test run, with no emulator. They are uploaded as an artifact so I can review every screen at both sizes from the pull request, and the release workflow uploads the same images to the Play listing.</li>
+    <li><strong>Release build in CI.</strong> R8 shrinking and resource shrinking only run in the release variant, so <code>bundleRelease</code> on every pull request catches missing keep rules before release day.</li>
+  </ul>
+
+  <h3>iOS: generate, build unsigned, scan</h3>
+  <pre><code>runs-on: macos-15
+steps:
+  - run: brew install xcodegen &amp;&amp; xcodegen
+  - name: Build for the simulator (no signing)
+    run: |
+      PROJ=$(ls -d *.xcodeproj | head -1)
+      xcodebuild build -project "$PROJ" -scheme "${PROJ%.xcodeproj}" \
+        -destination 'generic/platform=iOS Simulator' \
+        CODE_SIGNING_ALLOWED=NO</code></pre>
+  <p><code>CODE_SIGNING_ALLOWED=NO</code> and a generic simulator destination mean CI needs no certificate, no provisioning profile and no booted simulator, which keeps the job short. Signing is exercised only in the release lane.</p>
+
+  <h3>Policy checks as CI steps</h3>
+  <p>The store privacy answers for these apps say that no data is collected and the app has no network access. Those answers are only true if the build agrees, so CI checks the build rather than the source. On Android, the check reads the merged release manifest, which includes every permission that any dependency's manifest adds:</p>
+  <pre><code>manifest=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml \
+  | grep -i merged | head -1)
+[ -n "$manifest" ] || { echo "::error::Merged release manifest not found"; exit 1; }
+grep -o 'uses-permission[^&gt;]*' "$manifest" || true
 if grep -qE 'android.permission.INTERNET|permission.AD_ID' "$manifest"; then
   echo "::error::Release manifest requests INTERNET or AD_ID"
   exit 1
 fi</code></pre>
-  <p>This is the most useful pattern I've found for working with agents. A rule written only in a prompt gets followed most of the time. A rule written as a failing CI step gets followed every time, and the error message tells the agent what to fix.</p>
+  <p>On iOS, a grep over the app's sources fails on advertising, tracking or analytics frameworks:</p>
+  <pre><code>if grep -rEn "AdSupport|ASIdentifierManager|AppTrackingTransparency|FirebaseAnalytics|GoogleMobileAds" ios/App; then
+  echo "::error::Tracking, analytics or ads code found"
+  exit 1
+fi</code></pre>
+  <p>The <code>::error::</code> prefix is a workflow command: GitHub shows the message as an annotation on the pull request, which is also what an agent reads when it looks at a failed check. This is the most useful pattern I've found for working with agents. A rule written in a prompt is followed most of the time; a rule written as a failing CI step is followed every time, and its error message says what to fix.</p>
 
-  <h2>Secrets</h2>
-  <p>Signing keys and store credentials live in GitHub Actions encrypted secrets, never in the repository. Each app repo needs ten:</p>
+  <h2>Creating the secrets</h2>
+  <p>Signing keys and store credentials live in GitHub Actions encrypted secrets. Each app repository uses ten:</p>
   <table>
     <thead><tr><th>Secret</th><th>What it is</th></tr></thead>
     <tbody>
-      <tr><td><code>UPLOAD_KEYSTORE_BASE64</code></td><td>The Android upload keystore (.jks), base64 encoded</td></tr>
-      <tr><td><code>UPLOAD_KEYSTORE_PASSWORD</code>, <code>UPLOAD_KEY_ALIAS</code>, <code>UPLOAD_KEY_PASSWORD</code></td><td>What Gradle needs to sign with that keystore</td></tr>
-      <tr><td><code>PLAY_SERVICE_ACCOUNT_JSON</code></td><td>A Google Cloud service account key, invited in Play Console with release permission</td></tr>
+      <tr><td><code>UPLOAD_KEYSTORE_BASE64</code></td><td>The Android upload keystore (.jks), base64</td></tr>
+      <tr><td><code>UPLOAD_KEYSTORE_PASSWORD</code>, <code>UPLOAD_KEY_ALIAS</code>, <code>UPLOAD_KEY_PASSWORD</code></td><td>What Gradle needs to open it</td></tr>
+      <tr><td><code>PLAY_SERVICE_ACCOUNT_JSON</code></td><td>A Google Cloud service account key, as JSON</td></tr>
       <tr><td><code>APP_STORE_CONNECT_KEY_ID</code>, <code>APP_STORE_CONNECT_ISSUER_ID</code></td><td>Identify the App Store Connect API key</td></tr>
-      <tr><td><code>APP_STORE_CONNECT_API_KEY_BASE64</code></td><td>The API key's .p8 file, base64 encoded</td></tr>
-      <tr><td><code>IOS_DIST_CERT_P12_BASE64</code>, <code>IOS_DIST_CERT_PASSWORD</code></td><td>The Apple Distribution certificate and its password</td></tr>
+      <tr><td><code>APP_STORE_CONNECT_API_KEY_BASE64</code></td><td>The API key's .p8 file, base64</td></tr>
+      <tr><td><code>IOS_DIST_CERT_P12_BASE64</code>, <code>IOS_DIST_CERT_PASSWORD</code></td><td>The Apple Distribution certificate with its private key, and the .p12 password</td></tr>
     </tbody>
   </table>
-  <p>A few decisions keep this manageable:</p>
-  <ul>
-    <li><strong>One upload key for every Android app,</strong> with Play App Signing turned on. Google holds the real app signing key, so a lost upload key can be reset instead of ending the app. The keystore and its passwords also live in a password manager.</li>
-    <li><strong>API keys instead of accounts.</strong> fastlane talks to Apple with the App Store Connect API key, so no Apple ID password or two-factor prompt ever touches CI. Google Play uses the service account.</li>
-    <li><strong>Secrets exist only for the step that needs them.</strong> Files are decoded into <code>$RUNNER_TEMP</code> and removed at the end of the job, and iOS signing uses a temporary keychain that fastlane's <code>setup_ci</code> creates and the job deletes.</li>
-    <li><strong>Fail early, by name.</strong> Each release step checks that its secrets are set and fails with the missing secret's name, rather than failing halfway through a build.</li>
-    <li><strong>Organization secrets</strong> can share the common values across all app repositories, so a new app needs no copying.</li>
-  </ul>
-  <p>Agents never see secret values. They write and edit workflows that reference secrets by name, and GitHub injects the values at run time.</p>
+  <p>None of them belong to one app. They belong to the developer accounts, so they are created once and shared by every app repository.</p>
 
-  <h2>Release automation with fastlane</h2>
-  <p>Releases run from the Actions tab with <code>workflow_dispatch</code>, so shipping is an explicit decision rather than a side effect of merging. fastlane does the store work on both platforms.</p>
+  <h3>Android upload key</h3>
+  <pre><code>keytool -genkeypair -v -keystore upload-keystore.jks -alias upload \
+  -keyalg RSA -keysize 2048 -validity 10000</code></pre>
+  <p>With Play App Signing, which is required for new apps, this is only the <em>upload</em> key. Google holds the key that signs what users install and re-signs each bundle with it. That split is what makes a shared upload key acceptable: if it leaks or is lost, the account owner asks Google to reset it, and the apps keep their identity. The keystore and its passwords go into a password manager before anything else.</p>
 
-  <h3>iOS</h3>
-  <p>The Fastfile has three lanes:</p>
-  <ul>
-    <li><code>fastlane ios release</code> archives the app, signs it with manual signing (the distribution certificate plus a provisioning profile fetched through the API key) and uploads it to TestFlight.</li>
-    <li><code>fastlane ios submit</code> creates the App Store version, uploads the What's New text and the iPhone and iPad screenshots, attaches the latest TestFlight build and submits it for review with manual release.</li>
-    <li><code>fastlane ios check_key</code> is a read-only check that the API key works.</li>
-  </ul>
-  <p>The version and build number are passed as build settings on the command line, so they never need editing in the project:</p>
-  <pre><code>xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}"</code></pre>
-  <p>macOS runners cost about ten times as much as Linux runners, so the same lane also runs from a Mac with <code>scripts/ios-release.sh 1.1.0</code>, signing with the certificate in the login keychain. A <code>DRY_RUN</code> mode builds an unsigned archive and checks the release notes and screenshot sizes without an Apple account, which lets pull requests check the release path cheaply.</p>
+  <h3>Google Play service account</h3>
+  <pre><code># or the same in the Cloud console
+gcloud services enable androidpublisher.googleapis.com
+gcloud iam service-accounts create play-release --display-name "Play release"
+gcloud iam service-accounts keys create key.json \
+  --iam-account play-release@PROJECT_ID.iam.gserviceaccount.com</code></pre>
+  <p>The service account then has to be invited in Play Console, under Users and permissions, at account level so new apps need nothing extra. It needs: view app information, release to testing tracks, release to production, manage store presence, and create, edit and delete draft apps. The last one is easy to miss: until an app has been published once, uploads without it start and then fail with "The caller does not have permission". Organizations that enforce the "disable service account key creation" policy have to exempt the project first.</p>
 
-  <h3>Android</h3>
-  <p><code>android-release.yml</code> takes an action as input and runs fastlane's <code>supply</code>:</p>
-  <ul>
-    <li><strong>Build and upload to internal testing:</strong> run the tests, build the signed bundle (<code>bundleRelease</code>), verify the signature with <code>jarsigner</code>, re-run the permission check, then upload the bundle, R8 mapping file, store listing and screenshots to the internal track.</li>
-    <li><strong>Upload store listing only:</strong> update text and screenshots without a new build.</li>
-    <li><strong>Promote internal to production:</strong> move the tested build up a track.</li>
-  </ul>
-  <p>Two store limits shape the flow. Neither store's API can create an app record, so that is a one-time manual step in each console. And Google requires the first bundle for each app to be uploaded by hand; after that, CI uploads everything. Builds in internal testing also get Google's pre-launch report, which runs the app on real devices at no cost.</p>
+  <h3>App Store Connect API key</h3>
+  <p>In App Store Connect, under Users and Access, Integrations, a team key is created with the <strong>App Manager</strong> role. The page shows the Key ID and the Issuer ID, and the <code>AuthKey_&lt;KEY_ID&gt;.p8</code> file can be downloaded exactly once.</p>
+  <p>The role is a trade-off. Xcode's cloud-managed signing would remove the certificate secret entirely, but it needs an <strong>Admin</strong> key, and an Admin key that leaks can add users to the account. An App Manager key can upload and submit builds but can't manage users, agreements or banking. I keep the narrower key and pay for it with one extra secret that has to be renewed when the certificate expires each year.</p>
 
-  <h2>Versioning</h2>
-  <ul>
-    <li><strong>Version:</strong> semantic versioning, MAJOR.MINOR.PATCH, the same on both stores when the change is the same. A git tag <code>v1.1.0</code> names the version for the Android release.</li>
-    <li><strong>Build number and versionCode:</strong> set from <code>$GITHUB_RUN_NUMBER</code>, which is unique and always increasing per workflow. Nobody edits a build number by hand, so retries and rejected builds never collide.</li>
-    <li><strong>Release notes:</strong> each release gets a line in <code>CHANGELOG.md</code>, and <code>release-notes.txt</code> holds the store's What's New text. Updating it is part of any pull request that changes what users see.</li>
+  <h3>Apple Distribution certificate</h3>
+  <p>The certificate is created once in Xcode (Settings, Accounts, Manage Certificates, Apple Distribution) and exported from Keychain Access as a .p12, including its private key. Apple allows only a few distribution certificates per account, so one signs every app.</p>
+
+  <h3>Storing them</h3>
+  <pre><code># macOS
+base64 -i upload-keystore.jks | gh secret set UPLOAD_KEYSTORE_BASE64
+base64 -i AuthKey_KEYID.p8    | gh secret set APP_STORE_CONNECT_API_KEY_BASE64
+base64 -i distribution.p12    | gh secret set IOS_DIST_CERT_P12_BASE64
+gh secret set PLAY_SERVICE_ACCOUNT_JSON &lt; key.json
+
+# Linux: base64 wraps at 76 columns unless told not to
+base64 -w0 upload-keystore.jks | gh secret set UPLOAD_KEYSTORE_BASE64
+
+# Or once for the whole organization, shared with selected repositories
+gh secret set UPLOAD_KEY_ALIAS --org example-org --visibility selected \
+  --repos app-one,app-two --body upload</code></pre>
+  <p>Binary files are base64 encoded because secrets are strings. <code>gh secret set</code> reads the value from standard input, so it never appears in shell history or in a process list. Organization secrets mean a new app repository gets all ten without copying anything.</p>
+
+  <h2>Consuming the secrets</h2>
+
+  <h3>Gradle signing config</h3>
+  <p>The Android build reads signing values from an untracked <code>keystore.properties</code> on a developer machine, or from environment variables in CI:</p>
+  <pre><code>fun signingValue(property: String, environment: String): String? =
+    (keystoreProperties.getProperty(property) ?: System.getenv(environment))
+        ?.takeIf { it.isNotBlank() }
+
+val uploadStoreFile = signingValue("storeFile", "UPLOAD_KEYSTORE_FILE")
+
+android {
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = signingValue("storePassword", "UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "UPLOAD_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release { signingConfig = signingConfigs.findByName("upload") }
+    }
+}</code></pre>
+  <p>The signing config exists only when a keystore is available, and <code>findByName</code> returns null otherwise. That is what lets the same build file produce an unsigned bundle in the template and a signed one in an app, with no build flavor or flag.</p>
+
+  <h3>Files live in <code>$RUNNER_TEMP</code> and are always removed</h3>
+  <pre><code>- name: Upload key
+  env:
+    UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+    # ...the other three
+  run: |
+    for s in UPLOAD_KEYSTORE_BASE64 UPLOAD_KEYSTORE_PASSWORD UPLOAD_KEY_ALIAS UPLOAD_KEY_PASSWORD; do
+      [ -n "${!s}" ] || { echo "::error::Missing repository secret $s"; exit 1; }
+    done
+    echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode &gt; "$RUNNER_TEMP/upload.jks"
+
+# ...build, verify, upload...
+
+- name: Remove the upload key
+  if: always()
+  run: rm -f "$RUNNER_TEMP/upload.jks"</code></pre>
+  <p>Secrets are mapped into <code>env</code> only on the steps that use them, never at job level, so a third-party action in another step can't read them. The loop uses bash indirect expansion (<code>${!s}</code>) to fail in the first second with the missing secret's name, rather than twenty minutes into a build with a Gradle stack trace. <code>if: always()</code> runs the cleanup even when an earlier step failed or the run was cancelled. Hosted runners are discarded after the job anyway; the cleanup is for self-hosted runners and for the day someone moves this job onto one.</p>
+
+  <h3>fastlane: the API key and a temporary keychain</h3>
+  <p>The Fastfile takes all its inputs from the environment, so the workflows stay short and the same lanes run on a Mac. The API key helper accepts either the base64 secret (CI) or a path to the .p8 file (a Mac):</p>
+  <pre><code>def api_key
+  path = ENV["APP_STORE_CONNECT_API_KEY_PATH"].to_s.strip
+  if path.empty?
+    require_env("APP_STORE_CONNECT_KEY_ID", "APP_STORE_CONNECT_ISSUER_ID",
+                "APP_STORE_CONNECT_API_KEY_BASE64")
+    key = { key_content: ENV["APP_STORE_CONNECT_API_KEY_BASE64"].gsub(/\s/, ""),
+            is_key_content_base64: true }
+  else
+    key = { key_filepath: File.expand_path(path) }
+  end
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_KEY_ID"].strip,
+    issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"].strip,
+    **key
+  )
+end</code></pre>
+  <p>Using the API key means no Apple ID, password or two-factor prompt ever reaches CI. The <code>gsub(/\s/, "")</code> forgives the line breaks that a wrapped base64 paste leaves behind.</p>
+  <p>On CI, the certificate goes into a throwaway keychain:</p>
+  <pre><code>def install_ci_certificate
+  require_env("IOS_DIST_CERT_P12_BASE64", "IOS_DIST_CERT_PASSWORD")
+  setup_ci(force: true) # creates fastlane_tmp_keychain and makes it the default
+  p12 = File.join(Dir.tmpdir, "dist.p12")
+  File.binwrite(p12, Base64.decode64(ENV["IOS_DIST_CERT_P12_BASE64"]))
+  begin
+    import_certificate(certificate_path: p12,
+                       certificate_password: ENV["IOS_DIST_CERT_PASSWORD"],
+                       keychain_name: "fastlane_tmp_keychain", keychain_password: "")
+  ensure
+    File.delete(p12)
+  end
+end</code></pre>
+  <p><code>setup_ci</code> creates an unlocked temporary keychain so <code>codesign</code> never waits on a password dialog that nobody can click. The <code>ensure</code> deletes the decoded .p12 as soon as it is imported, and the workflow deletes the keychain in a final <code>if: always()</code> step with <code>security delete-keychain fastlane_tmp_keychain</code>. On a Mac, the lane skips all of this and uses the certificate in the login keychain. Either way, <code>get_provisioning_profile</code> then fetches, or creates, the App Store profile through the API key, so no profile is stored anywhere.</p>
+
+  <h3>Checking secrets without shipping anything</h3>
+  <p>A wrong .p12 password or an expired certificate would otherwise surface only on release day. When a pull request touches <code>fastlane/</code>, the submit workflow runs a read-only check on Linux: <code>fastlane ios check_key</code> logs in with the API key and looks the app up, and a few lines of OpenSSL open the certificate:</p>
+  <pre><code>pem=$(openssl pkcs12 -in "$p12" -passin env:IOS_DIST_CERT_PASSWORD -nodes 2&gt;/dev/null \
+   || openssl pkcs12 -legacy -in "$p12" -passin env:IOS_DIST_CERT_PASSWORD -nodes 2&gt;/dev/null) \
+  || { echo "::error::Can't open the .p12: wrong password, or not a .p12 file"; exit 1; }
+grep -q "PRIVATE KEY" &lt;&lt;&lt; "$pem" \
+  || { echo "::error::The .p12 has no private key"; exit 1; }
+openssl x509 -noout -checkend 0 &lt;&lt;&lt; "$pem" &gt;/dev/null \
+  || { echo "::error::The certificate has expired"; exit 1; }</code></pre>
+  <p>The <code>-legacy</code> fallback is there because Keychain Access can export with older ciphers that OpenSSL 3 only reads in legacy mode. <code>-passin env:</code> keeps the password off the command line. The step prints only the certificate type and expiry date, never its subject, which can contain a person's name and email.</p>
+
+  <h2>iOS releases</h2>
+  <p>Releases are started by hand. The iOS release workflow takes the version as input and uses the run number as the build number:</p>
+  <pre><code>on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (like 1.0.1)
+        required: true
+        type: string
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      # ...checkout, Xcode version guard, ruby/setup-ruby with bundler-cache, xcodegen
+      - env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          echo "APP_VERSION=${INPUT_VERSION#v}" &gt;&gt; "$GITHUB_ENV"
+          echo "BUILD_NUMBER=$GITHUB_RUN_NUMBER" &gt;&gt; "$GITHUB_ENV"
+      - run: bundle exec fastlane ios release
+        env: # the five Apple secrets</code></pre>
+  <p><code>concurrency</code> with <code>cancel-in-progress: false</code> queues a second release instead of cancelling one halfway through an upload. <code>timeout-minutes</code> caps what a hung macOS job can cost. The input goes through an environment variable rather than being interpolated into the script, which is GitHub's recommended guard against script injection. A guard step reads <code>xcodebuild -version</code> and fails if the runner image's Xcode is older than Apple's current upload minimum.</p>
+
+  <h3>The release lane</h3>
+  <pre><code>lane :release do
+  version = ENV["APP_VERSION"].to_s.strip
+  build   = ENV["BUILD_NUMBER"].to_s.strip
+  UI.user_error!("Version must look like 1.2.3") unless version.match?(/\A\d+\.\d+(\.\d+)?\z/)
+  if build.empty? &amp;&amp; !dry_run?
+    # On a Mac: one more than the newest TestFlight build of this version
+    build = (latest_testflight_build_number(api_key: api_key, app_identifier: bundle_id,
+             version: version, initial_build_number: 0).to_i + 1).to_s
+  end
+  versions = "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}"
+
+  signing = install_signing
+  build_app(
+    project: project_path, scheme: scheme, configuration: "Release",
+    destination: "generic/platform=iOS", archive_path: archive,
+    export_method: "app-store", export_team_id: signing[:team],
+    codesigning_identity: "Apple Distribution",
+    export_options: {
+      signingStyle: "manual",
+      provisioningProfiles: { bundle_id =&gt; signing[:profile] }
+    },
+    xcargs: "#{versions} CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=#{signing[:team]} " \
+            "PROVISIONING_PROFILE_SPECIFIER=#{signing[:profile].shellescape}"
+  )
+  check_archive(archive, version, build)
+  upload_to_testflight(api_key: api_key, ipa: ipa_path,
+                       skip_waiting_for_build_processing: true,
+                       distribute_external: false)
+end</code></pre>
+  <ul class="plain">
+    <li><strong>Manual signing, for this build only.</strong> The project keeps automatic signing for local development. The <code>xcargs</code> override it on the command line, and because archiving builds only the app target, the settings never reach the test targets, which would fail to sign with an App Store profile. The team ID is read from the downloaded profile (<code>security cms -D</code> piped to <code>plutil</code>), so it isn't stored in the repo either.</li>
+    <li><strong>Versions on the command line.</strong> Build settings passed to <code>xcodebuild</code> win over the project's, so <code>MARKETING_VERSION</code> and <code>CURRENT_PROJECT_VERSION</code> are never edited or committed. <code>check_archive</code> then reads <code>CFBundleShortVersionString</code> and <code>CFBundleVersion</code> back from the archive's Info.plist with <code>plutil</code> and fails if they don't match, which catches a target that hardcodes its own values.</li>
+    <li><strong>Don't wait for Apple.</strong> Processing takes 5 to 30 minutes; waiting would bill that time at macOS rates. TestFlight emails when the build is ready.</li>
   </ul>
 
-  <h2>Generated art</h2>
-  <p>App icons and illustrations come from an image model through a small script rather than a chat window:</p>
-  <ul>
-    <li>A design document fixes the style once: palette, line, texture and a master prompt.</li>
-    <li>A manifest lists every asset with its size and prompt, which turns the art into a queue the script works through.</li>
-    <li>The script calls the image API, saves each result, logs the prompt and output, and commits the accepted images to a branch for review.</li>
-    <li>The API key is stored as a network secret in the agent's environment and added to requests by a proxy, so it never sits in a file or a prompt.</li>
+  <h3>Releasing from a Mac instead</h3>
+  <p>Because of the macOS price, uploads normally run on my own Mac with <code>scripts/ios-release.sh 1.2.0</code>, which calls the same lane. The script reads the API key from <code>~/.appstoreconnect/asc.env</code>, outside any repository, and refuses to run unless the checkout is a clean <code>main</code> identical to <code>origin/main</code>:</p>
+  <pre><code>git fetch -q origin main
+if [ "$(git rev-parse --abbrev-ref HEAD)" != main ] || [ -n "$(git status --porcelain)" ] \
+   || [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "Releases come from an up-to-date, clean main."
+  exit 1
+fi</code></pre>
+  <p>So what gets uploaded is always something that went through review and CI. Without <code>BUILD_NUMBER</code>, the lane asks TestFlight for the newest build of that version and adds one. <code>DRY_RUN=true</code> (or <code>--dry-run</code>) builds an unsigned archive with <code>skip_codesigning: true</code> and uploads nothing, which checks the archive path without an Apple account.</p>
+
+  <h3>Submitting for review on Linux</h3>
+  <p>Submitting needs only API calls, not Xcode, so <code>ios-submit.yml</code> runs on <code>ubuntu-latest</code>. The lane finds the newest TestFlight build, stops if it is still processing, creates or renames the App Store version to match, and calls <code>deliver</code>:</p>
+  <pre><code>deliver(
+  api_key: key, app_identifier: bundle_id,
+  app_version: version, build_number: build_number,
+  skip_binary_upload: true,
+  metadata_path: Dir.mktmpdir,          # only What's New comes from the repo
+  release_notes: { "en-US" =&gt; File.read("release-notes.txt").strip },
+  screenshots_path: shots, skip_screenshots: changed.empty?,
+  overwrite_screenshots: false,
+  submit_for_review: true,
+  automatic_release: false,             # a person presses Release after approval
+  phased_release: false,
+  force: true,                          # no HTML preview prompt on CI
+  submission_information: { add_id_info_uses_idfa: false }
+)</code></pre>
+  <p>The rest of the listing is maintained in App Store Connect, so <code>metadata_path</code> points at an empty folder and <code>deliver</code> touches nothing else. Screenshots are compared before upload: App Store Connect stores an MD5 checksum for each image, and only device sizes whose checksums differ from the repository's files are deleted and uploaded again. On a pull request the same workflow runs with <code>DRY_RUN</code> set, checking the length of <code>release-notes.txt</code> against Apple's 4,000-character limit and that every screenshot is a size App Store Connect accepts.</p>
+
+  <h2>Android releases</h2>
+  <p>One workflow covers every Play operation. Pushing a tag builds and uploads; a manual run offers a choice:</p>
+  <pre><code>on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options:
+          - build only
+          - build and upload to internal testing
+          - upload store listing only
+          - promote internal to production
+        default: build only
+
+env:
+  RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ACTION: ${{ github.event_name == 'push' &amp;&amp; 'build and upload to internal testing' || inputs.action }}</code></pre>
+  <p><code>ACTION</code> folds both triggers into one value, and every step has an <code>if:</code> on it, such as <code>startsWith(env.ACTION, 'build')</code>. The package name is read from <code>build.gradle.kts</code> with grep and passed between steps through <code>$GITHUB_OUTPUT</code>, so it is never written in two places.</p>
+
+  <h3>Build, verify, upload</h3>
+  <pre><code>- name: Version
+  id: version
+  run: |
+    if [ "$GITHUB_REF_TYPE" = tag ]; then name="${GITHUB_REF_NAME#v}"; else name="1.0"; fi
+    echo "name=$name" &gt;&gt; "$GITHUB_OUTPUT"
+    echo "code=$GITHUB_RUN_NUMBER" &gt;&gt; "$GITHUB_OUTPUT"
+
+- run: &gt;
+    ./gradlew testDebugUnitTest bundleRelease
+    -PversionCode=${{ steps.version.outputs.code }}
+    -PversionName=${{ steps.version.outputs.name }}
+
+- run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified"
+
+# ...the merged-manifest permission check again, then:
+- run: |
+    fastlane supply \
+      --package_name "$PACKAGE" \
+      --track internal \
+      --release_status "$RELEASE_STATUS" \
+      --aab app/build/outputs/bundle/release/app-release.aab \
+      --mapping app/build/outputs/mapping/release/mapping.txt \
+      --metadata_path play \
+      --sync_image_upload true</code></pre>
+  <p>Gradle reads the version from project properties, with local fallbacks:</p>
+  <pre><code>versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+versionName = (findProperty("versionName") as String?) ?: "1.0"</code></pre>
+  <p><code>jarsigner -verify</code> confirms the bundle really is signed before Play sees it; an unsigned bundle would otherwise fail at upload with a less helpful message. Uploading the R8 <code>mapping.txt</code> lets Play Console deobfuscate crash stack traces. <code>--sync_image_upload</code> compares image checksums and skips unchanged ones. The bundle and mapping file are also kept as a workflow artifact.</p>
+  <p>The <code>play/</code> metadata folder is generated, not committed. A small Python script builds it from the same Markdown file I edit for the listing, enforces Play's 30, 80 and 4,000 character limits, and flattens every image to RGB with Pillow, because Play rejects transparency. The screenshots are the Roborazzi images from the test run.</p>
+
+  <h3>Promotion, and why there is a Ruby script for version codes</h3>
+  <pre><code>latest=$(ruby ../scripts/play-latest-version-code.rb "$PACKAGE" internal)
+fastlane supply --package_name "$PACKAGE" \
+  --track internal --version_code "$latest" \
+  --track_promote_to production \
+  --release_status "$RELEASE_STATUS" \
+  --track_promote_release_status "$RELEASE_STATUS" \
+  --skip_upload_aab true --skip_upload_metadata true \
+  --skip_upload_images true --skip_upload_screenshots true</code></pre>
+  <p>Promotion moves the exact build that was tested on the internal track; nothing is rebuilt. Once a track holds more than one release, <code>supply</code> has to be told which version code to act on, and it has no "latest" option. The helper opens an edit through the Play Developer API, reads the track, prints the highest version code and deletes the edit:</p>
+  <pre><code>edit = play.insert_edit(package)
+begin
+  releases = play.get_edit_track(package, edit.id, track).releases || []
+  codes = releases.flat_map { |r| r.version_codes || [] }.map(&amp;:to_i)
+  abort "No builds on the #{track} track yet; upload the first one by hand." if codes.empty?
+  puts codes.max
+ensure
+  play.delete_edit(package, edit.id) rescue nil # the edit expires by itself anyway
+end</code></pre>
+  <p>It uses the <code>googleauth</code> and <code>google-apis-androidpublisher_v3</code> gems that fastlane already installs, so it adds no dependency. A second script in the same style checks the app's country availability on the public tracks before every upload and stops the release if it doesn't match my distribution policy, because that setting lives only in Play Console and is easy to change by accident.</p>
+
+  <h3>Google Play's rules that shape the workflow</h3>
+  <ul class="plain">
+    <li><strong>The first bundle must be uploaded by hand.</strong> The API can't create an app record, and Play's API won't take the first bundle for a new app, so it is uploaded once in Play Console. That is what the <code>build only</code> action is for: it attaches the signed bundle to the run so it can be downloaded and uploaded once.</li>
+    <li><strong>Drafts only until the first review.</strong> Until an app has been published, the API accepts releases only with status <code>draft</code>. The workflow defaults to <code>draft</code> and reads a repository variable, <code>PLAY_RELEASE_STATUS</code>, which is switched to <code>completed</code> after the first production release, so tagged builds reach testers without a click.</li>
+    <li><strong>Every upload needs a higher versionCode.</strong> Covered by the run number, below.</li>
+    <li><strong>Pre-launch report.</strong> Builds on a testing track are run on real devices by Google at no cost, which I read before promoting.</li>
   </ul>
+
+  <h2>Versioning mechanics</h2>
+  <table>
+    <thead><tr><th>Value</th><th>Source</th><th>Reaches the build as</th></tr></thead>
+    <tbody>
+      <tr><td>Android <code>versionName</code></td><td>Git tag <code>v1.2.3</code>, prefix stripped with <code>${GITHUB_REF_NAME#v}</code></td><td><code>-PversionName=1.2.3</code></td></tr>
+      <tr><td>Android <code>versionCode</code></td><td><code>$GITHUB_RUN_NUMBER</code></td><td><code>-PversionCode=57</code></td></tr>
+      <tr><td>iOS <code>CFBundleShortVersionString</code></td><td>Workflow input or script argument</td><td><code>MARKETING_VERSION=1.2.3</code> in <code>xcargs</code></td></tr>
+      <tr><td>iOS <code>CFBundleVersion</code></td><td><code>$GITHUB_RUN_NUMBER</code>, or newest TestFlight build + 1 on a Mac</td><td><code>CURRENT_PROJECT_VERSION=57</code> in <code>xcargs</code></td></tr>
+    </tbody>
+  </table>
+  <p>The run number is unique and increasing for each workflow, and doesn't change when a run is re-run, so a retried or rejected build never collides with an earlier one and nobody edits a build number by hand. The marketing version follows semantic versioning and is the same on both stores when the change is the same. The store's What's New text lives in <code>release-notes.txt</code>, and updating it is part of any pull request that changes what users see.</p>
 
   <h2>Where the agents fit</h2>
-  <p>The agents work inside this pipeline, not around it:</p>
-  <ul>
-    <li>Each app has its own agent, working from a written spec and design document in the repo.</li>
-    <li>Before marking a pull request ready, the agent reviews its own diff against the repository's <code>CLAUDE.md</code> rules and fixes what it finds.</li>
-    <li>I approve at four gates: design approved, ready to test, ship it, and live. Merging, pressing release and anything that touches money or a store account stay with me.</li>
+  <ul class="plain">
+    <li><strong>Rules in the repository.</strong> Each app repository has a <code>CLAUDE.md</code> with its product and engineering rules: privacy constraints, design tokens, parity between the two platforms, "never set a build number by hand". The rules that can be checked mechanically are also CI steps.</li>
+    <li><strong>Cloud sessions that end in a pull request.</strong> Each app's agent runs in its own cloud session with the app repository checked out, works on a branch and opens a pull request. It never has merge rights to <code>main</code> or access to the release workflows' secrets.</li>
+    <li><strong>Self-review before review.</strong> Before marking a pull request ready, the agent runs a code review of its own diff against <code>CLAUDE.md</code> and fixes what it finds, so my review starts from a clean diff and green checks.</li>
+    <li><strong>Secrets by name only.</strong> Agents write workflows that reference <code>secrets.NAME</code>; GitHub supplies the values at run time. For the image generation API, the key is stored as a network secret in the agent's environment, and an egress proxy adds it to requests for that one host, so the agent can call the API without the key ever being in a file, an environment variable or the conversation.</li>
+    <li><strong>Generated art through a script.</strong> A design document fixes the style and a master prompt; a manifest lists every asset with its size. A script works through the manifest, calls the image API, saves and logs each result, and the accepted images are committed to a branch for review like any other change.</li>
+    <li><strong>Gates.</strong> I approve at four points: design approved, ready to test, ship it, and live. Merging, starting a release and anything that touches money or a store account stay with me.</li>
   </ul>
 
   <h2>Maintenance</h2>
-  <ul>
-    <li><strong>Platform deadlines:</strong> Apple requires a recent Xcode and iOS SDK for uploads each spring, and Google requires a recent target API level each August. Each one goes on the calendar a month ahead, with a rebuild through the same pipeline.</li>
-    <li><strong>Monthly health check:</strong> CI still green on <code>main</code>, dependency updates, and crash reports from App Store Connect and Play Console. The apps ship no analytics SDKs, so the stores' own crash data is the only telemetry.</li>
+  <ul class="plain">
+    <li><strong>Platform deadlines.</strong> Apple raises the minimum Xcode and SDK for uploads each spring; Google raises the minimum target API level each August. The Xcode guard in the workflow turns the first into a clear failure, and both go on the calendar a month ahead with a rebuild through the same pipeline.</li>
+    <li><strong>Pinned tooling.</strong> <code>Gemfile.lock</code> pins fastlane, and <code>ruby/setup-ruby</code> with <code>bundler-cache: true</code> caches gems keyed on it. Updating fastlane is a pull request like any other.</li>
+    <li><strong>Monthly health check.</strong> CI still green on <code>main</code>, dependency updates, certificate expiry, and crash reports from App Store Connect and Play Console. The apps ship no analytics SDKs, so the stores' own crash data is the only telemetry.</li>
+    <li><strong>Template upkeep.</strong> A fix that helps every app goes back into the template, so the next app starts with it.</li>
   </ul>
 
   <h2>Lessons</h2>
-  <ul>
-    <li><strong>Encode rules as checks.</strong> Anything that must always be true belongs in CI, not only in a prompt.</li>
+  <ul class="plain">
+    <li><strong>Encode rules as checks.</strong> Anything that must always be true belongs in a CI step with a specific error message, not only in a prompt.</li>
+    <li><strong>Check the artifact, not the source.</strong> The merged manifest, the signed bundle and the archive's Info.plist are what ship, so those are what the checks read.</li>
     <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review, and an agent can prepare everything up to that button.</li>
     <li><strong>Do the permanent things once, carefully.</strong> Package names, bundle IDs and signing keys can't be changed later. Script them and check them before the first upload.</li>
-    <li><strong>Keep secrets out of the agent's reach.</strong> Reference them by name in workflows; never paste them into a chat or a file.</li>
+    <li><strong>Narrow credentials, short-lived files.</strong> The least-privileged API role that works, secrets scoped to single steps, files in <code>$RUNNER_TEMP</code> removed with <code>if: always()</code>, and read-only checks that catch an expired certificate before release day.</li>
+    <li><strong>Watch the macOS bill.</strong> Path filters, Linux for everything that doesn't need Xcode, no waiting on Apple's processing, and a local release script cover most of it.</li>
   </ul>
 
   <p>Gebhard Technology helps teams set up CI/CD, release automation and AI-assisted development, and review what it produces. <a href="../../index.html#contact">Get in touch</a>.</p>
