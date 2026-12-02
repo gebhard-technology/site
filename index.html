@@ -107,9 +107,24 @@
   <section class="section" id="contact">
     <h2>Contact</h2>
     <p class="note tight">Tell me what you are building, or what stopped working. A real person reads it and will write back.</p>
-    <div class="contact">
-      <a class="btn" href="mailto:becca@gebhardtechnology.com">becca@gebhardtechnology.com</a>
-    </div>
+    <form class="contact-form" id="contact-form" action="WORKER_URL" method="post" data-endpoint="WORKER_URL" novalidate>
+      <label for="cf-name">Name</label>
+      <input id="cf-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+      <label for="cf-email">Email</label>
+      <input id="cf-email" name="email" type="email" autocomplete="email" maxlength="200" required>
+      <label for="cf-message">Message</label>
+      <textarea id="cf-message" name="message" rows="6" maxlength="5000" required></textarea>
+      <div class="cf-hp" aria-hidden="true">
+        <label for="cf-website">Leave this empty</label>
+        <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="cf-turnstile" data-sitekey="TURNSTILE_SITE_KEY" data-theme="auto"></div>
+      <button class="btn" type="submit">Send</button>
+      <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="note">Or email <a href="mailto:becca@gebhardtechnology.com">becca@gebhardtechnology.com</a>. Your message is emailed straight to me; nothing is stored or tracked.</p>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script src="contact.js" defer></script>
   </section>
 </main>
 
