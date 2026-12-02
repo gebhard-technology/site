@@ -1,0 +1,20 @@
+# Contact form worker for gebhardtechnology.com.
+# Receives the form on the main page and emails it to Becca through
+# Cloudflare Email Routing. Nothing is stored. Setup: see README.md here.
+name = "gebhard-contact"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://gebhardtechnology.com"
+FROM_ADDRESS = "contact@gebhardtechnology.com"
+
+# Email Routing is already on for the domain. A worker can only send to a
+# *verified destination address* (the inbox becca@ forwards to), so the
+# recipient is kept out of this public file and set as a secret.
+[[send_email]]
+name = "MAILER"
+
+# Secrets, set once:
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put TO_ADDRESS        (the verified inbox becca@ forwards to)
