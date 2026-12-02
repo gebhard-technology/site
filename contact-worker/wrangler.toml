@@ -8,11 +8,13 @@ compatibility_date = "2026-11-01"
 [vars]
 ALLOWED_ORIGIN = "https://gebhardtechnology.com"
 FROM_ADDRESS = "contact@gebhardtechnology.com"
-TO_ADDRESS = "becca@gebhardtechnology.com"
 
-# Email Routing must be on for the domain, and TO_ADDRESS verified there.
+# Email Routing is already on for the domain. A worker can only send to a
+# *verified destination address* (the inbox becca@ forwards to), so the
+# recipient is kept out of this public file and set as a secret.
 [[send_email]]
 name = "MAILER"
-destination_address = "becca@gebhardtechnology.com"
 
-# Secret, set once with: npx wrangler secret put TURNSTILE_SECRET
+# Secrets, set once:
+#   npx wrangler secret put TURNSTILE_SECRET
+#   npx wrangler secret put TO_ADDRESS        (the verified inbox becca@ forwards to)
