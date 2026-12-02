@@ -48,11 +48,11 @@
   <p class="byline">By Becca Black &middot; December 2026</p>
 
   <h2>Overview</h2>
-  <p>I build and ship phone apps as one person. AI writes almost all of the code and the art. I make the decisions. This is the workflow that makes that work: each AI agent has one job, every app starts from the same template, and nothing moves forward until I say so.</p>
-  <p><strong>What's changed:</strong> A year ago, one person building and shipping an iPhone and Android app meant months of nights and weekends. Now the slow part is not writing code. It is deciding what to build, keeping the AI pointed at it, and checking that what comes back is right.</p>
-  <p><strong>Goal:</strong> go from an idea to an app in the App Store in weeks, with a consistent look and the same privacy rules every time.</p>
+  <p>AI agents can now write most of the code and art in a mobile app. The hard part is directing them: keeping the work on target, consistent and correct. This is the workflow I use to build and ship iOS and Android apps as a single engineer. Each agent has one defined role, every app starts from the same template, and nothing advances without a human approval.</p>
+  <p><strong>What's changed:</strong> Shipping an app on both platforms used to take a small team several months. Writing code is no longer the constraint. The constraints are deciding what to build, keeping the AI focused on it, and verifying what it produces.</p>
+  <p><strong>Goal:</strong> move from idea to a published app in weeks, with consistent design, predictable quality and the same privacy standards on every release.</p>
 
-  <h2>The team</h2>
+  <h2>Roles</h2>
   <p>Each agent is an AI coding session (I use Claude Code) with its own written instructions and its own job. Giving each one a single job keeps its history short and its decisions easy to review.</p>
   <table>
     <thead><tr><th>Agent</th><th>Job</th></tr></thead>
@@ -64,10 +64,10 @@
   </table>
   <p>The agents share one repository of instructions: the brand style guide, the workflow below, and a list of rules no app may break. Every app repository also carries its own short rules file that the agent reads first.</p>
 
-  <h2>The order</h2>
+  <h2>Sequencing</h2>
   <p>Design once, then take iOS all the way to the App Store, then port to Android. Shipping one platform first means the second one copies something finished instead of guessing.</p>
 
-  <h2>The steps</h2>
+  <h2>The process</h2>
   <ol>
     <li><strong>Pick the idea.</strong> The business agent and I go through the idea list and the competition. Nothing gets built that is not clearly different from what is already in the store.</li>
     <li><strong>Name it.</strong> Three to five names, each checked against the App Store, Google Play and the trademark search, before I pick one.</li>
@@ -81,25 +81,25 @@
     <li><strong>Android.</strong> The agent ports the finished iOS app, then the same test and release steps run for Google Play.</li>
   </ol>
 
-  <h2>What stays with me</h2>
+  <h2>Where human judgment stays</h2>
   <ul class="plain">
-    <li><strong>Every gate.</strong> An agent never moves to the next stage without a plain "yes" from me.</li>
-    <li><strong>Taste.</strong> AI can make a hundred versions. Picking the one that feels right for the people who will use it is the job.</li>
+    <li><strong>Every approval gate.</strong> No agent moves to the next stage without an explicit approval.</li>
+    <li><strong>Product judgment.</strong> AI can produce a hundred versions. Choosing the right one for the people who will use it is the work.</li>
     <li><strong>Keys and accounts.</strong> Store accounts, signing keys and API keys live in encrypted secrets that no agent can read.</li>
-    <li><strong>Testing by hand.</strong> I tap through every build on a real device before it ships.</li>
+    <li><strong>Hands-on testing.</strong> Every build is tested on real devices before release.</li>
   </ul>
 
-  <h2>What I learned</h2>
+  <h2>Lessons</h2>
   <ul class="plain">
-    <li><strong>Write the spec before any code.</strong> Most rework came from deciding something too late, not from bad code.</li>
+    <li><strong>Write the spec before any code.</strong> Most rework came from late decisions, not from defects.</li>
     <li><strong>Put the rules in writing.</strong> "No tracking" or "every screen works on a tablet" in a rules file holds far better than saying it once in a chat.</li>
-    <li><strong>Lock the art style in a file.</strong> Without it, every image drifts. With it, a set of thirty images looks like one set.</li>
-    <li><strong>Automate the release early.</strong> Uploading builds by hand is slow and easy to get wrong. Doing it once in the template paid off for every app after.</li>
-    <li><strong>Describe inspiration in words.</strong> I never upload other people's art to an AI tool. I write down what I love about it instead.</li>
-    <li><strong>Review what comes back.</strong> The model is right most of the time. It cannot tell you which time it is wrong, so a person still reads every pull request.</li>
+    <li><strong>Lock the visual style in a file.</strong> Without it, generated images drift. With it, thirty images read as one consistent set.</li>
+    <li><strong>Automate the release early.</strong> Manual uploads are slow and error-prone. Building it once into the template pays off on every app that follows.</li>
+    <li><strong>Respect others' work.</strong> Reference material is described in words, never uploaded to an AI tool.</li>
+    <li><strong>Review everything.</strong> The model is right most of the time, and it cannot tell you when it is not. Every pull request gets a human review.</li>
   </ul>
 
-  <p>If you are building something with AI and it has stopped working, or you want a second set of eyes on what it made, <a href="../../index.html#contact">get in touch</a>.</p>
+  <p>Gebhard Technology helps teams set up AI-assisted development and review what it produces. <a href="../../index.html#contact">Get in touch</a> to talk about your project.</p>
   </article>
 
   <p><a href="../index.html">More from the blog</a></p>
