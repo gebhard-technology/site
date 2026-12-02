@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How I Build Phone Apps With a Team of AI Agents</title>
-<meta name="description" content="The workflow I use to take a phone app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
+<title>Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents</title>
+<meta name="description" content="A technical walkthrough of the pipeline I use to ship native iOS and Android apps: a template repo, GitHub Actions CI, fastlane release lanes, signing keys and secrets, and AI agents working inside it.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
-<meta property="og:title" content="How I Build Phone Apps With a Team of AI Agents">
-<meta property="og:description" content="The workflow I use to take a phone app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
+<meta property="og:title" content="Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents">
+<meta property="og:description" content="A technical walkthrough of the pipeline I use to ship native iOS and Android apps: a template repo, GitHub Actions CI, fastlane release lanes, signing keys and secrets, and AI agents working inside it.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="How I build phone apps with a team of AI agents">
+<meta property="og:image:alt" content="Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents">
 <meta property="og:site_name" content="Gebhard Technology">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,7 +23,7 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"How I Build Phone Apps With a Team of AI Agents","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"Shipping iOS and Android Apps With GitHub Actions, fastlane and AI Agents","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
 </script>
 <link rel="preload" href="../../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../styles.css">
@@ -44,62 +44,122 @@
 
 <main class="sub" id="main" tabindex="-1">
   <article>
-  <h1>How I build phone apps with a team of AI agents</h1>
+  <h1>Shipping iOS and Android apps with GitHub Actions, fastlane and AI agents</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
-  <h2>Overview</h2>
-  <p>AI agents can now write most of the code and art in a mobile app. The hard part is directing them: keeping the work on target, consistent and correct. This is the workflow I use to build and ship iOS and Android apps as a single engineer. Each agent has one defined role, every app starts from the same template, and nothing advances without a human approval.</p>
-  <p><strong>What's changed:</strong> Shipping an app on both platforms used to take a small team several months. Writing code is no longer the constraint. The constraints are deciding what to build, keeping the AI focused on it, and verifying what it produces.</p>
-  <p><strong>Goal:</strong> move from idea to a published app in weeks, with consistent design, predictable quality and the same privacy standards on every release.</p>
+  <p>I build small native apps for iOS and Android as a one-person company. AI coding agents write most of the code, so the engineering effort goes into the pipeline around them: a template repository, CI that rejects bad changes, and release automation that takes a merged pull request to the App Store and Google Play with very little clicking. This post walks through that setup: the GitHub Actions workflows, the fastlane lanes, and how signing keys and secrets are handled.</p>
 
-  <h2>Roles</h2>
-  <p>Each agent is an AI coding session (I use Claude Code) with its own written instructions and its own job. Giving each one a single job keeps its history short and its decisions easy to review.</p>
+  <h2>The repository template</h2>
+  <p>Every app starts from one template repository: a SwiftUI app generated with XcodeGen, a Kotlin and Jetpack Compose Android app, the CI workflows, a Fastfile and the store metadata folders. The template carries placeholders such as <code>__APP_NAME__</code> and <code>__PKG__</code>, and a bootstrap script fills them in:</p>
+  <pre><code>./scripts/new-app.sh "Example App" example-app
+# name, slug, Android applicationId com.example.exampleapp,
+# iOS bundle ID, Swift and Kotlin class names, package folders</code></pre>
+  <p>The script matters more than it looks. The Android package name and the iOS bundle ID are permanent once the first build is uploaded, so they are derived from the slug in one place instead of typed by hand. The template's own CI runs the script with a sample name, so the template is tested the same way a real app is.</p>
+  <p>Fixes that help every app go back into the template, so the next app starts with them.</p>
+
+  <h2>CI on every pull request</h2>
+  <p>Agents open pull requests; nothing goes to <code>main</code> directly. Two workflows run on each pull request, filtered by path so an Android-only change doesn't spend macOS minutes.</p>
   <table>
-    <thead><tr><th>Agent</th><th>Job</th></tr></thead>
+    <thead><tr><th>Workflow</th><th>Runner</th><th>What it checks</th></tr></thead>
     <tbody>
-      <tr><td>Business agent</td><td>Keeps the list of app ideas, researches the competition, checks names against both app stores and the trademark database, and writes the kickoff message for each new app.</td></tr>
-      <tr><td>Lead developer agent</td><td>Owns the app template and the shared rules, reviews the other agents' work, and keeps track of every app's stage.</td></tr>
-      <tr><td>One agent per app</td><td>Writes that app's spec, design guide, art and code, and opens a pull request for every change. Each has its own name, so its history and questions stay in one place.</td></tr>
+      <tr><td><code>android.yml</code></td><td>ubuntu-latest</td><td>Unit tests, Android lint, debug build, phone and tablet screenshots rendered with Roborazzi, a signed release bundle when the signing secrets are present, and a merged-manifest permission check</td></tr>
+      <tr><td><code>ios.yml</code></td><td>macOS</td><td>Generates the Xcode project with XcodeGen, builds for the simulator with signing turned off, and scans the source for ads or tracking frameworks</td></tr>
     </tbody>
   </table>
-  <p>The agents share one repository of instructions: the brand style guide, the workflow below, and a list of rules no app may break. Every app repository also carries its own short rules file that the agent reads first.</p>
+  <p>The policy checks are plain shell steps. For example, the store privacy answers say the app collects no data, so the Android job fails if any dependency adds network or advertising-ID permissions to the release manifest:</p>
+  <pre><code>manifest=$(find app/build/intermediates -path '*release*' \
+  -name AndroidManifest.xml | grep -i merged | head -1)
+if grep -qE 'android.permission.INTERNET|permission.AD_ID' "$manifest"; then
+  echo "::error::Release manifest requests INTERNET or AD_ID"
+  exit 1
+fi</code></pre>
+  <p>This is the most useful pattern I've found for working with agents. A rule written only in a prompt gets followed most of the time. A rule written as a failing CI step gets followed every time, and the error message tells the agent what to fix.</p>
 
-  <h2>Sequencing</h2>
-  <p>Design once, then take iOS all the way to the App Store, then port to Android. Shipping one platform first means the second one copies something finished instead of guessing.</p>
+  <h2>Secrets</h2>
+  <p>Signing keys and store credentials live in GitHub Actions encrypted secrets, never in the repository. Each app repo needs ten:</p>
+  <table>
+    <thead><tr><th>Secret</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><code>UPLOAD_KEYSTORE_BASE64</code></td><td>The Android upload keystore (.jks), base64 encoded</td></tr>
+      <tr><td><code>UPLOAD_KEYSTORE_PASSWORD</code>, <code>UPLOAD_KEY_ALIAS</code>, <code>UPLOAD_KEY_PASSWORD</code></td><td>What Gradle needs to sign with that keystore</td></tr>
+      <tr><td><code>PLAY_SERVICE_ACCOUNT_JSON</code></td><td>A Google Cloud service account key, invited in Play Console with release permission</td></tr>
+      <tr><td><code>APP_STORE_CONNECT_KEY_ID</code>, <code>APP_STORE_CONNECT_ISSUER_ID</code></td><td>Identify the App Store Connect API key</td></tr>
+      <tr><td><code>APP_STORE_CONNECT_API_KEY_BASE64</code></td><td>The API key's .p8 file, base64 encoded</td></tr>
+      <tr><td><code>IOS_DIST_CERT_P12_BASE64</code>, <code>IOS_DIST_CERT_PASSWORD</code></td><td>The Apple Distribution certificate and its password</td></tr>
+    </tbody>
+  </table>
+  <p>A few decisions keep this manageable:</p>
+  <ul>
+    <li><strong>One upload key for every Android app,</strong> with Play App Signing turned on. Google holds the real app signing key, so a lost upload key can be reset instead of ending the app. The keystore and its passwords also live in a password manager.</li>
+    <li><strong>API keys instead of accounts.</strong> fastlane talks to Apple with the App Store Connect API key, so no Apple ID password or two-factor prompt ever touches CI. Google Play uses the service account.</li>
+    <li><strong>Secrets exist only for the step that needs them.</strong> Files are decoded into <code>$RUNNER_TEMP</code> and removed at the end of the job, and iOS signing uses a temporary keychain that fastlane's <code>setup_ci</code> creates and the job deletes.</li>
+    <li><strong>Fail early, by name.</strong> Each release step checks that its secrets are set and fails with the missing secret's name, rather than failing halfway through a build.</li>
+    <li><strong>Organization secrets</strong> can share the common values across all app repositories, so a new app needs no copying.</li>
+  </ul>
+  <p>Agents never see secret values. They write and edit workflows that reference secrets by name, and GitHub injects the values at run time.</p>
 
-  <h2>The process</h2>
-  <ol>
-    <li><strong>Pick the idea.</strong> The business agent and I go through the idea list and the competition. Nothing gets built that is not clearly different from what is already in the store.</li>
-    <li><strong>Name it.</strong> Three to five names, each checked against the App Store, Google Play and the trademark search, before I pick one.</li>
-    <li><strong>Create the repository</strong> from the template, and add the signing keys as encrypted secrets. The template already has the build, the tests, the release automation, shared components and the privacy checks.</li>
-    <li><strong>Start the app's agent</strong> with the kickoff message: what the app is, what we already decided, and where to start.</li>
-    <li><strong>Spec.</strong> The agent writes a one-page spec: the screens, what the user taps, what settings exist, what is saved on the phone, and what "done" means. I edit it until it is right. <em>Gate: "spec approved."</em></li>
-    <li><strong>Art.</strong> I try the look by hand first. The agent then writes a style lock (medium, palette, what never appears) and an asset list, and generates every image through an image model's API, checking each one against the reference. <em>Gate: "design approved."</em></li>
-    <li><strong>Build.</strong> Small pull requests, each one reviewed on my phone. <em>Gate: "ready to test."</em></li>
-    <li><strong>Test.</strong> On real iPhones and iPads, in light and dark mode, with the accessibility settings on. Automated checks fail the build if an app ever adds tracking, ads or network calls it should not make. <em>Gate: "ship it."</em></li>
-    <li><strong>Release.</strong> One command builds, signs and uploads to TestFlight and submits for review. I press the final publish button myself.</li>
-    <li><strong>Android.</strong> The agent ports the finished iOS app, then the same test and release steps run for Google Play.</li>
-  </ol>
+  <h2>Release automation with fastlane</h2>
+  <p>Releases run from the Actions tab with <code>workflow_dispatch</code>, so shipping is an explicit decision rather than a side effect of merging. fastlane does the store work on both platforms.</p>
 
-  <h2>Where human judgment stays</h2>
-  <ul class="plain">
-    <li><strong>Every approval gate.</strong> No agent moves to the next stage without an explicit approval.</li>
-    <li><strong>Product judgment.</strong> AI can produce a hundred versions. Choosing the right one for the people who will use it is the work.</li>
-    <li><strong>Keys and accounts.</strong> Store accounts, signing keys and API keys live in encrypted secrets that no agent can read.</li>
-    <li><strong>Hands-on testing.</strong> Every build is tested on real devices before release.</li>
+  <h3>iOS</h3>
+  <p>The Fastfile has three lanes:</p>
+  <ul>
+    <li><code>fastlane ios release</code> archives the app, signs it with manual signing (the distribution certificate plus a provisioning profile fetched through the API key) and uploads it to TestFlight.</li>
+    <li><code>fastlane ios submit</code> creates the App Store version, uploads the What's New text and the iPhone and iPad screenshots, attaches the latest TestFlight build and submits it for review with manual release.</li>
+    <li><code>fastlane ios check_key</code> is a read-only check that the API key works.</li>
+  </ul>
+  <p>The version and build number are passed as build settings on the command line, so they never need editing in the project:</p>
+  <pre><code>xcargs: "MARKETING_VERSION=#{version} CURRENT_PROJECT_VERSION=#{build}"</code></pre>
+  <p>macOS runners cost about ten times as much as Linux runners, so the same lane also runs from a Mac with <code>scripts/ios-release.sh 1.1.0</code>, signing with the certificate in the login keychain. A <code>DRY_RUN</code> mode builds an unsigned archive and checks the release notes and screenshot sizes without an Apple account, which lets pull requests check the release path cheaply.</p>
+
+  <h3>Android</h3>
+  <p><code>android-release.yml</code> takes an action as input and runs fastlane's <code>supply</code>:</p>
+  <ul>
+    <li><strong>Build and upload to internal testing:</strong> run the tests, build the signed bundle (<code>bundleRelease</code>), verify the signature with <code>jarsigner</code>, re-run the permission check, then upload the bundle, R8 mapping file, store listing and screenshots to the internal track.</li>
+    <li><strong>Upload store listing only:</strong> update text and screenshots without a new build.</li>
+    <li><strong>Promote internal to production:</strong> move the tested build up a track.</li>
+  </ul>
+  <p>Two store limits shape the flow. Neither store's API can create an app record, so that is a one-time manual step in each console. And Google requires the first bundle for each app to be uploaded by hand; after that, CI uploads everything. Builds in internal testing also get Google's pre-launch report, which runs the app on real devices at no cost.</p>
+
+  <h2>Versioning</h2>
+  <ul>
+    <li><strong>Version:</strong> semantic versioning, MAJOR.MINOR.PATCH, the same on both stores when the change is the same. A git tag <code>v1.1.0</code> names the version for the Android release.</li>
+    <li><strong>Build number and versionCode:</strong> set from <code>$GITHUB_RUN_NUMBER</code>, which is unique and always increasing per workflow. Nobody edits a build number by hand, so retries and rejected builds never collide.</li>
+    <li><strong>Release notes:</strong> each release gets a line in <code>CHANGELOG.md</code>, and <code>release-notes.txt</code> holds the store's What's New text. Updating it is part of any pull request that changes what users see.</li>
+  </ul>
+
+  <h2>Generated art</h2>
+  <p>App icons and illustrations come from an image model through a small script rather than a chat window:</p>
+  <ul>
+    <li>A design document fixes the style once: palette, line, texture and a master prompt.</li>
+    <li>A manifest lists every asset with its size and prompt, which turns the art into a queue the script works through.</li>
+    <li>The script calls the image API, saves each result, logs the prompt and output, and commits the accepted images to a branch for review.</li>
+    <li>The API key is stored as a network secret in the agent's environment and added to requests by a proxy, so it never sits in a file or a prompt.</li>
+  </ul>
+
+  <h2>Where the agents fit</h2>
+  <p>The agents work inside this pipeline, not around it:</p>
+  <ul>
+    <li>Each app has its own agent, working from a written spec and design document in the repo.</li>
+    <li>Before marking a pull request ready, the agent reviews its own diff against the repository's <code>CLAUDE.md</code> rules and fixes what it finds.</li>
+    <li>I approve at four gates: design approved, ready to test, ship it, and live. Merging, pressing release and anything that touches money or a store account stay with me.</li>
+  </ul>
+
+  <h2>Maintenance</h2>
+  <ul>
+    <li><strong>Platform deadlines:</strong> Apple requires a recent Xcode and iOS SDK for uploads each spring, and Google requires a recent target API level each August. Each one goes on the calendar a month ahead, with a rebuild through the same pipeline.</li>
+    <li><strong>Monthly health check:</strong> CI still green on <code>main</code>, dependency updates, and crash reports from App Store Connect and Play Console. The apps ship no analytics SDKs, so the stores' own crash data is the only telemetry.</li>
   </ul>
 
   <h2>Lessons</h2>
-  <ul class="plain">
-    <li><strong>Write the spec before any code.</strong> Most rework came from late decisions, not from defects.</li>
-    <li><strong>Put the rules in writing.</strong> "No tracking" or "every screen works on a tablet" in a rules file holds far better than saying it once in a chat.</li>
-    <li><strong>Lock the visual style in a file.</strong> Without it, generated images drift. With it, thirty images read as one consistent set.</li>
-    <li><strong>Automate the release early.</strong> Manual uploads are slow and error-prone. Building it once into the template pays off on every app that follows.</li>
-    <li><strong>Respect others' work.</strong> Reference material is described in words, never uploaded to an AI tool.</li>
-    <li><strong>Review everything.</strong> The model is right most of the time, and it cannot tell you when it is not. Every pull request gets a human review.</li>
+  <ul>
+    <li><strong>Encode rules as checks.</strong> Anything that must always be true belongs in CI, not only in a prompt.</li>
+    <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review, and an agent can prepare everything up to that button.</li>
+    <li><strong>Do the permanent things once, carefully.</strong> Package names, bundle IDs and signing keys can't be changed later. Script them and check them before the first upload.</li>
+    <li><strong>Keep secrets out of the agent's reach.</strong> Reference them by name in workflows; never paste them into a chat or a file.</li>
   </ul>
 
-  <p>Gebhard Technology helps teams set up AI-assisted development and review what it produces. <a href="../../index.html#contact">Get in touch</a> to talk about your project.</p>
+  <p>Gebhard Technology helps teams set up CI/CD, release automation and AI-assisted development, and review what it produces. <a href="../../index.html#contact">Get in touch</a>.</p>
   </article>
 
   <p><a href="../index.html">More from the blog</a></p>
