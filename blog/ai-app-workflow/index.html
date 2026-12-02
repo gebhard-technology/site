@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How I Build Phone Apps With a Team of AI Agents</title>
-<meta name="description" content="The workflow I use to take a kids' app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
+<meta name="description" content="The workflow I use to take a phone app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
 <link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
 <meta property="og:title" content="How I Build Phone Apps With a Team of AI Agents">
-<meta property="og:description" content="The workflow I use to take a kids' app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
+<meta property="og:description" content="The workflow I use to take a phone app from idea to the App Store as one person: AI agents with clear jobs, a template repo, an art pipeline, and a human approval at every gate.">
 <meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -48,7 +48,7 @@
   <p class="byline">By Becca Black &middot; December 2026</p>
 
   <h2>Overview</h2>
-  <p>I build small, calm apps for kids ages 2 to 5 under the <a href="../../littles/index.html">Littles</a> name, as one person. AI writes almost all of the code and the art. I make the decisions. This is the workflow that makes that work: each AI agent has one job, every app starts from the same template, and nothing moves forward until I say so.</p>
+  <p>I build and ship phone apps as one person. AI writes almost all of the code and the art. I make the decisions. This is the workflow that makes that work: each AI agent has one job, every app starts from the same template, and nothing moves forward until I say so.</p>
   <p><strong>What's changed:</strong> A year ago, one person building and shipping an iPhone and Android app meant months of nights and weekends. Now the slow part is not writing code. It is deciding what to build, keeping the AI pointed at it, and checking that what comes back is right.</p>
   <p><strong>Goal:</strong> go from an idea to an app in the App Store in weeks, with a consistent look and the same privacy rules every time.</p>
 
@@ -71,12 +71,12 @@
   <ol>
     <li><strong>Pick the idea.</strong> The business agent and I go through the idea list and the competition. Nothing gets built that is not clearly different from what is already in the store.</li>
     <li><strong>Name it.</strong> Three to five names, each checked against the App Store, Google Play and the trademark search, before I pick one.</li>
-    <li><strong>Create the repository</strong> from the template, and add the signing keys as encrypted secrets. The template already has the build, the tests, the release automation, a parent gate and the privacy checks.</li>
+    <li><strong>Create the repository</strong> from the template, and add the signing keys as encrypted secrets. The template already has the build, the tests, the release automation, shared components and the privacy checks.</li>
     <li><strong>Start the app's agent</strong> with the kickoff message: what the app is, what we already decided, and where to start.</li>
-    <li><strong>Spec.</strong> The agent writes a one-page spec: the screens, what a child taps, what the parent can change, what is saved on the phone, and what "done" means. I edit it until it is right. <em>Gate: "spec approved."</em></li>
+    <li><strong>Spec.</strong> The agent writes a one-page spec: the screens, what the user taps, what settings exist, what is saved on the phone, and what "done" means. I edit it until it is right. <em>Gate: "spec approved."</em></li>
     <li><strong>Art.</strong> I try the look by hand first. The agent then writes a style lock (medium, palette, what never appears) and an asset list, and generates every image through an image model's API, checking each one against the reference. <em>Gate: "design approved."</em></li>
     <li><strong>Build.</strong> Small pull requests, each one reviewed on my phone. <em>Gate: "ready to test."</em></li>
-    <li><strong>Test.</strong> On real iPhones and iPads, in light and dark mode, with the accessibility settings on. Automated checks fail the build if an app ever asks for the internet, ads or tracking. <em>Gate: "ship it."</em></li>
+    <li><strong>Test.</strong> On real iPhones and iPads, in light and dark mode, with the accessibility settings on. Automated checks fail the build if an app ever adds tracking, ads or network calls it should not make. <em>Gate: "ship it."</em></li>
     <li><strong>Release.</strong> One command builds, signs and uploads to TestFlight and submits for review. I press the final publish button myself.</li>
     <li><strong>Android.</strong> The agent ports the finished iOS app, then the same test and release steps run for Google Play.</li>
   </ol>
@@ -84,7 +84,7 @@
   <h2>What stays with me</h2>
   <ul class="plain">
     <li><strong>Every gate.</strong> An agent never moves to the next stage without a plain "yes" from me.</li>
-    <li><strong>Taste.</strong> AI can make a hundred versions. Picking the one that feels calm and right for a three-year-old is the job.</li>
+    <li><strong>Taste.</strong> AI can make a hundred versions. Picking the one that feels right for the people who will use it is the job.</li>
     <li><strong>Keys and accounts.</strong> Store accounts, signing keys and API keys live in encrypted secrets that no agent can read.</li>
     <li><strong>Testing by hand.</strong> I tap through every build on a real device before it ships.</li>
   </ul>
@@ -92,10 +92,10 @@
   <h2>What I learned</h2>
   <ul class="plain">
     <li><strong>Write the spec before any code.</strong> Most rework came from deciding something too late, not from bad code.</li>
-    <li><strong>Put the rules in writing.</strong> "No text on a child's screen" or "no network access" in a rules file holds far better than saying it once in a chat.</li>
-    <li><strong>Lock the art style in a file.</strong> Without it, every image drifts. With it, a set of thirty images looks like one book.</li>
+    <li><strong>Put the rules in writing.</strong> "No tracking" or "every screen works on a tablet" in a rules file holds far better than saying it once in a chat.</li>
+    <li><strong>Lock the art style in a file.</strong> Without it, every image drifts. With it, a set of thirty images looks like one set.</li>
     <li><strong>Automate the release early.</strong> Uploading builds by hand is slow and easy to get wrong. Doing it once in the template paid off for every app after.</li>
-    <li><strong>Describe inspiration in words.</strong> I never upload other people's books or art to an AI tool. I write down what I love about them instead.</li>
+    <li><strong>Describe inspiration in words.</strong> I never upload other people's art to an AI tool. I write down what I love about it instead.</li>
     <li><strong>Review what comes back.</strong> The model is right most of the time. It cannot tell you which time it is wrong, so a person still reads every pull request.</li>
   </ul>
 
