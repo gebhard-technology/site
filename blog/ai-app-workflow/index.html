@@ -47,9 +47,21 @@
   <h1>My AI-Assisted iOS &amp; Android Workflow</h1>
   <p class="byline">By Becca Black &middot; December 2026</p>
 
+  <p>I wanted to see how far AI agents could take me on a platform I hadn't used since college, while keeping costs low.</p>
+
   <p>Every app follows the same path: design once, build, test and release iOS first followed by Android ports. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the git repos it needs checked out. I can follow and steer it from my phone or laptop. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also test on real devices and make the calls only a person can make.</p>
 
   <p>Three tools do the release work: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
+
+  <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
+  <div class="box outline">
+    <ol>
+      <li id="template"><strong>The template repository:</strong> every app starts from one GitHub template with the iOS (SwiftUI, XcodeGen) and Android (Kotlin, Jetpack Compose) projects, the CI/CD workflows, the fastlane setup, store metadata folders, a bootstrap script that sets the permanent app IDs, and the agent rules file. It also ships the <strong>Gemini art setup</strong>: the art script, starter <code>design.md</code> and <code>manifest.json</code> files, and a browser-based fallback for when the API is rate limited. The Gemini API key is saved once as a network secret on the cloud environment, so every new app's agent can generate art with no key setup of its own.</li>
+      <li><strong>GitHub Actions (CI and CD):</strong> continuous integration is one workflow per platform that builds and checks every pull request. Continuous delivery is the release workflows I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging. (That makes this continuous <em>delivery</em>, not continuous <em>deployment</em>: nothing goes to the stores without me.)</li>
+      <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo.</li>
+      <li><strong>fastlane:</strong> lanes that sign and upload to TestFlight, submit for App Store review, and upload and promote builds on Google Play. The iOS lane also runs from a Mac with one command, since macOS runners cost about ten times as much as Linux ones.</li>
+    </ol>
+  </div>
 
   <div class="flow-legend" aria-hidden="true">
     <span><i class="tag agent">Agent</i> an AI agent</span>
@@ -84,7 +96,7 @@
     </section>
   </div>
 
-  <h2 class="track">2 &middot; Build iOS first</h2>
+  <h2 class="track">2 &middot; iOS first</h2>
   <div class="stages">
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 1</div>
@@ -92,7 +104,7 @@
       <p class="goal">A working iPhone and iPad app that passes every automatic check.</p>
       <ol class="steps">
          <li><span class="tag me">Me</span> Start the app's agent: a new Claude Code remote session with the app repo, the website repo and the shared agent rules checked out, plus the kickoff message. That session owns the app from here on.</li>
-         <li><span class="tag agent">Agent</span> Sets up the repo from the template in a first pull request. A bootstrap script sets the app name, Android package name and iOS bundle ID, which can never change after the first upload.</li>
+         <li><span class="tag agent">Agent</span> Runs the template's bootstrap script in a first pull request: it sets the app name, Android package name and iOS bundle ID, which can never change after the first upload.</li>
         <li><span class="tag agent">Agent</span> Runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
         <li><span class="tag me">Me</span> Review the art in a pull request and merge when ready.</li>
         <li><span class="tag agent">Agent</span> Builds the app in small pull requests, iPhone and iPad together.</li>
@@ -103,7 +115,7 @@
     </section>
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 2</div>
-      <h3>Build & Test iOS</h3>
+      <h3>Test iOS</h3>
       <p class="goal">Test iOS on real devices and flesh out automated coverage</p>
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Builds tests: every screen, portrait and landscape, phone and tablet.</li>
@@ -114,7 +126,7 @@
     </section>
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 3</div>
-      <h3>Deploy iOS</h3>
+      <h3>Release iOS</h3>
       <p class="goal">Live on the App Store.</p>
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Updates the app's privacy and support pages on the website, through a pull request I review.</li>
@@ -148,13 +160,9 @@
         <li><span class="tag agent">Agent</span> Reads Google's pre-launch report, which runs the app on real devices, and fixes what it finds.</li>
       </ol>
     </section>
-  </div>
-
-  <h2 class="track">4 &middot; Release Android</h2>
-  <div class="stages">
     <section class="stage" style="--c: var(--stage-3)">
       <div class="num">Android 3</div>
-      <h3>Release on Google Play</h3>
+      <h3>Release Android</h3>
       <p class="goal">Live on Google Play, with every later build uploading itself.</p>
       <ol class="steps">
                 <li><span class="tag me">Me</span> Fill in the App content forms (privacy policy, ads, content rating, data safety) from the agent's paste-ready answers.</li>
@@ -165,7 +173,7 @@
     </section>
   </div>
 
-  <h2 class="track">5 &middot; Maintain both</h2>
+  <h2 class="track">4 &middot; Maintain both</h2>
   <div class="stages">
     <section class="stage" style="--c: var(--stage-5)">
       <h3>Maintain</h3>
@@ -201,7 +209,7 @@
     <table>
       <thead><tr><th>Item</th><th>Cost</th></tr></thead>
       <tbody>
-        <tr><td>Claude subscription (the agents and their remote sessions)</td><td>Already paid for</td></tr>
+        <tr><td>Claude subscription (the agents and their remote sessions)</td><td>Already paid for ($20 a month)</td></tr>
         <tr><td>Apple Developer Program</td><td>$99 a year</td></tr>
         <tr><td>Google Play developer account</td><td>$25 once</td></tr>
         <tr><td>Gemini image API</td><td>Free credits</td></tr>
@@ -212,17 +220,7 @@
         <tr><td>Password manager for the keys</td><td>Already paid for</td></tr>
       </tbody>
     </table>
-    <p>That is about $99 a year, plus $25 once. Claude, the domain, password manager, Mac and iPhone are things I already pay for or own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
-  </div>
-
-  <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
-  <div class="box outline">
-    <ol>
-      <li id="template"><strong>The template repository:</strong> every app starts from one GitHub template with the iOS (SwiftUI, XcodeGen) and Android (Kotlin, Jetpack Compose) projects, the CI/CD workflows, the fastlane setup, store metadata folders, a bootstrap script that sets the permanent app IDs, and the agent rules file. It also ships the <strong>Gemini art setup</strong>: the art script, starter <code>design.md</code> and <code>manifest.json</code> files, and a browser-based fallback for when the API is rate limited. The Gemini API key is saved once as a network secret on the cloud environment, so every new app's agent can generate art with no key setup of its own.</li>
-      <li><strong>GitHub Actions (CI and CD):</strong> continuous integration is one workflow per platform that builds and checks every pull request. Continuous delivery is the release workflows I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging. (That makes this continuous <em>delivery</em>, not continuous <em>deployment</em>: nothing goes to the stores without me.)</li>
-      <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo.</li>
-      <li><strong>fastlane:</strong> lanes that sign and upload to TestFlight, submit for App Store review, and upload and promote builds on Google Play. The iOS lane also runs from a Mac with one command, since macOS runners cost about ten times as much as Linux ones.</li>
-    </ol>
+    <p>That is about $99 a year in new costs, plus $25 once. Claude, the domain, password manager, Mac and iPhone are things I already pay for or own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
   </div>
 
   <div class="box">
