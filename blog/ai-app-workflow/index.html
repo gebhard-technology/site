@@ -56,7 +56,8 @@
   <div class="flow-legend" aria-hidden="true">
     <span><i class="tag agent">Agent</i> an AI agent</span>
     <span><i class="tag me">Me</i> a person</span>
-    <span><i class="tag ci">CI</i> GitHub Actions or fastlane</span>
+    <span><i class="tag ci">CI</i> GitHub Actions checks every change</span>
+    <span><i class="tag cd">CD</i> fastlane delivers builds to testers and the stores</span>
   </div>
 
   <h2 class="track">1 &middot; Design</h2>
@@ -69,11 +70,12 @@
             <ol type="a">
                 <li><b>MVP features & UI</b> until both are tight</li>
                 <li><b>Name</b> checked against both stores and trademarks</li>
+                <li><b>Style and images</b>: I describe what I want up front (medium, mood, colors, what each screen needs), then prove the look in the Gemini app with a few anchor images</li>
             </ol>
         </li>
-        <li><span class="tag me">Me</span> Create the repository from the template and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
+        <li><span class="tag me">Me</span> Create the repository from the <a href="#template">template</a> and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
         <li><span class="tag me">Me</span> Create the app record in App Store Connect once (no API can)</li>
-        <li><span class="tag agent">Agent</span>Write everything up and commit it
+        <li><span class="tag agent">Agent</span> Writes everything up and commit it
         <ol type="a">
             <li>Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
             <li>Turns my assets description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
@@ -96,6 +98,7 @@
         <li><span class="tag agent">Agent</span> Runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
         <li><span class="tag me">Me</span> Review the art in a pull request and merge when ready.</li>
         <li><span class="tag agent">Agent</span> Builds the app in small pull requests, iPhone and iPad together.</li>
+        <li><span class="tag ci">CI</span> GitHub Actions on every pull request: a build and a check that fails if tracking or ad frameworks appear.</li>
         <li><span class="tag agent">Agent</span> Lead developer review of code pull requests against the repo's written rules.</li>
         <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback on how it works, looks and feels.</li>
       </ol>
@@ -103,13 +106,12 @@
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 2</div>
       <h3>Build & Test iOS</h3>
-      <p class="goal">Test iOS on real devices and flush out automated coverage</p>
+      <p class="goal">Test iOS on real devices and flesh out automated coverage</p>
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Builds tests: every screen, portrait and landscape, phone and tablet.</li>
+        <li><span class="tag cd">CD</span> fastlane, run from my Mac with one command, signs the build and uploads it to TestFlight.</li>
         <li><span class="tag me">Me</span> Review the tests and manually test on my iPhone and iPad. This is the first step that leaves the cloud: the remote sessions have no Mac or devices, so real-device testing (and Xcode, when I need it) happens on my own devices.</li>
         <li><span class="tag agent">Agent</span> Turns my notes into issues and fixes, each through the same CI.</li>
-        <li><span class="tag ci">CI</span>Fastlane signs the build and uploads it to TestFlight.</li>
-
       </ol>
     </section>
     <section class="stage" style="--c: var(--stage-2)">
@@ -119,8 +121,8 @@
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Updates the app's privacy and support pages on the website, through a pull request I review.</li>
         <li><span class="tag agent">Agent</span> Writes the store text and privacy answers, paste-ready, and the "What's New" notes.</li>
-        <li><span class="tag me">Me</span>Fill in the fields only a person can (no API).</li>
-        <li><span class="tag ci">CD</span>Fastlane creates the App Store version, uploads screenshots and notes, attaches the tested build and submits it for review.</li>
+        <li><span class="tag me">Me</span> Fill in the fields only a person can (no API).</li>
+        <li><span class="tag cd">CD</span> fastlane creates the App Store version, uploads screenshots and notes, attaches the tested build and submits it for review.</li>
       </ol>
     </section>
   </div>
@@ -159,7 +161,7 @@
       <ol class="steps">
         <li><span class="tag me">Me</span> Create the app in Play Console and confirm the package name, which is permanent.</li>
         <li><span class="tag me">Me</span> Fill in the App content forms (privacy policy, ads, content rating, data safety) from the agent's paste-ready answers.</li>
-        <li><span class="tag ci">CI</span> fastlane uploads the store listing and screenshots, then promotes the tested build from internal testing to production.</li>
+        <li><span class="tag cd">CD</span> fastlane uploads the store listing and screenshots, then promotes the tested build from internal testing to production.</li>
         <li><span class="tag me">Me</span> Send it for review.</li>
       </ol>
       <p class="goal">After the first release, every build uploads itself to internal testing. I test and promote.</p>
@@ -175,7 +177,7 @@
         <li><span class="tag agent">Agent</span> Monthly health check: CI still green, dependency updates, crash reports from the stores' own consoles.</li>
         <li><span class="tag agent">Agent</span> Rebuilds a month before the store deadlines: a new Xcode and SDK each spring, a new Android target each August.</li>
         <li><span class="tag agent">Agent</span> Moves fixes that help every app into the template.</li>
-        <li><span class="tag ci">CI</span> Versioning: semantic versions (1.0.0, 1.0.1, 1.1.0), with the build number taken from the GitHub Actions run number, so it always goes up and nobody edits it.</li>
+        <li><span class="tag cd">CD</span> Versioning: semantic versions (1.0.0, 1.0.1, 1.1.0), with the build number taken from the GitHub Actions run number, so it always goes up and nobody edits it.</li>
         <li><span class="tag me">Me</span> Test updates and press release.</li>
       </ol>
     </section>
@@ -219,7 +221,8 @@
   <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
   <div class="box outline">
     <ol>
-      <li><strong>GitHub Actions:</strong> the template ships with the workflows: one per platform on every pull request, plus release workflows I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging.</li>
+      <li id="template"><strong>The template repository:</strong> every app starts from one GitHub template with the iOS (SwiftUI, XcodeGen) and Android (Kotlin, Jetpack Compose) projects, the CI/CD workflows, the fastlane setup, store metadata folders, a bootstrap script that sets the permanent app IDs, and the agent rules file. It also ships the <strong>Gemini art setup</strong>: the art script, starter <code>design.md</code> and <code>manifest.json</code> files, and a browser-based fallback for when the API is rate limited. The Gemini API key is saved once as a network secret on the cloud environment, so every new app's agent can generate art with no key setup of its own.</li>
+      <li><strong>GitHub Actions (CI and CD):</strong> continuous integration is one workflow per platform that builds and checks every pull request. Continuous delivery is the release workflows I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging. (That makes this continuous <em>delivery</em>, not continuous <em>deployment</em>: nothing goes to the stores without me.)</li>
       <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo.</li>
       <li><strong>fastlane:</strong> lanes that sign and upload to TestFlight, submit for App Store review, and upload and promote builds on Google Play. The iOS lane also runs from a Mac with one command, since macOS runners cost about ten times as much as Linux ones.</li>
     </ol>
@@ -241,7 +244,7 @@
       <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review.</li>
       <li><strong>Lock the style before generating.</strong> A written style lock and reference images do more for consistency than any single prompt.</li>
       <li><strong>Get the name right the first time.</strong> The name sets the package name and bundle ID, which can never change after the first upload, plus the store listings and web pages. Check it against both stores and trademarks before creating the repo.</li>
-      <li><strong>Keep people at the gates.</strong> Agents move fast inside a stage; a person decides when it's done.</li>
+      <li><strong>Keep a person at every handoff.</strong> Agents move fast inside a stage; I review, merge and decide when it's done.</li>
     </ul>
   </div>
 

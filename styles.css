@@ -291,6 +291,7 @@ article ol.steps > li { padding: 0.25rem 0; border: 0; }
 .flow-legend .tag.agent { background: var(--accent); }
 .tag.me { border: 1.5px solid var(--fg); color: var(--fg); }
 .tag.ci { background: var(--soft); color: var(--fg); border: 1px solid var(--rule); }
+.tag.cd { background: var(--bg); color: var(--accent); border: 1px solid var(--accent); }
 .gate { margin-top: 0.3rem; align-self: flex-start; font-size: 0.82rem; font-weight: 700; background: var(--soft); border-radius: 999px; padding: 0.3rem 0.8rem; }
 .gate span { font-weight: 400; color: var(--muted); font-style: italic; }
 .box { background: var(--soft); border-radius: 14px; padding: 1.1rem 1.25rem; margin: 0 0 0.9rem; }
