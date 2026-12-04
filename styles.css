@@ -273,8 +273,8 @@ main.sub > h1, article > h1 { font-size: 1.75rem; margin-top: 0; }
 
 /* Flow diagram (blog/ai-app-workflow): stacked stage cards with numbered
    steps tagged by who does them, a gate pill, and summary boxes. */
-:root { --stage-1: #6b4fbb; --stage-2: #2b6fb8; --stage-3: #2e9b6e; --stage-4: #237a8a; --stage-5: #566573; --soft: #f3f6f9; }
-@media (prefers-color-scheme: dark) { :root { --stage-1: #b9a6f2; --stage-2: #7fc3e8; --stage-3: #7fd6ae; --stage-4: #79c9c9; --stage-5: #94a3b0; --soft: #16232e; } }
+:root { --stage-1: #6b4fbb; --stage-2: #2b6fb8; --stage-3: #2e9b6e; --stage-4: #237a8a; --stage-5: #566573; --soft: #f3f6f9; --tool-ci: #475569; --tool-ci-bg: #eef1f4; --tool-cd: #b45309; --tool-cd-bg: #fdf1e3; }
+@media (prefers-color-scheme: dark) { :root { --stage-1: #b9a6f2; --stage-2: #7fc3e8; --stage-3: #7fd6ae; --stage-4: #79c9c9; --stage-5: #94a3b0; --soft: #16232e; --tool-ci: #b6c2cf; --tool-ci-bg: #1c2a36; --tool-cd: #f2b46b; --tool-cd-bg: #2a1f12; } }
 .flow-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 1.25rem 0 0.5rem; }
 .flow-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 article h2.track { font-size: 1.05rem; color: var(--muted); margin: 2.25rem 0 0.75rem; letter-spacing: 0; }
@@ -288,10 +288,12 @@ article ol.steps { margin: 0.25rem 0 0; padding-left: 1.4rem; font-size: 0.95rem
 article ol.steps > li { padding: 0.25rem 0; border: 0; }
 .tag { display: inline-block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 0.05rem 0.5rem; margin-right: 0.2rem; vertical-align: 0.12em; }
 .tag.agent { background: var(--c, var(--stage-1)); color: var(--accent-ink); }
+.flow-legend .tag { font-style: normal; }
 .flow-legend .tag.agent { background: var(--accent); }
-.tag.me { border: 1.5px solid var(--fg); color: var(--fg); }
-.tag.ci { background: var(--soft); color: var(--fg); border: 1px solid var(--rule); }
-.tag.cd { background: var(--bg); color: var(--accent); border: 1px solid var(--accent); }
+.tag.me { background: var(--fg); color: var(--bg); }
+.tag.ci, .tag.cd { border-radius: 4px; border: 1px solid; }
+.tag.ci { background: var(--tool-ci-bg); color: var(--tool-ci); border-color: var(--tool-ci); }
+.tag.cd { background: var(--tool-cd-bg); color: var(--tool-cd); border-color: var(--tool-cd); }
 .gate { margin-top: 0.3rem; align-self: flex-start; font-size: 0.82rem; font-weight: 700; background: var(--soft); border-radius: 999px; padding: 0.3rem 0.8rem; }
 .gate span { font-weight: 400; color: var(--muted); font-style: italic; }
 .box { background: var(--soft); border-radius: 14px; padding: 1.1rem 1.25rem; margin: 0 0 0.9rem; }
