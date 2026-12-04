@@ -65,59 +65,63 @@
       <h3>Design</h3>
       <p class="goal">Know exactly what we're building and how it looks before any code.</p>
       <ol class="steps">
-        <li><span class="tag me">Me</span> <span class="tag agent">Agent</span> Pick the next idea with the business agent, then go back and forth on the MVP feature set and the design until both are tight.</li>
-        <li><span class="tag agent">Agent</span> Suggests names, checked against both stores and trademarks, and writes the kickoff message for the app's own agent. I pick the name carefully: it sets IDs that can never change.</li>
+        <li><span class="tag me">Me</span> <span class="tag agent">Agent</span> Pick the next idea with the business agent, then go back and forth on the 
+            <ol type="a">
+                <li><b>MVP features & UI</b> until both are tight</li>
+                <li><b>Name</b> checked against both stores and trademarks</li>
+            </ol>
+        </li>
         <li><span class="tag me">Me</span> Create the repository from the template and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
-        <li><span class="tag me">Me</span> Start the app's agent: a new Claude Code remote session with the app repo, the website repo and the shared rules checked out, plus the kickoff message. That session owns the app from here on.</li>
-        <li><span class="tag agent">Agent</span> Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
-        <li><span class="tag me">Me</span> Describe the style and the images I want, up front: the medium, mood, colors and what each screen needs. Then prove the look in the Gemini app and make a few anchor images the rest of the art should match.</li>
-        <li><span class="tag agent">Agent</span> Turns my description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
-        <li><span class="tag agent">Agent</span> Once the repo is generated, runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
-        <li><span class="tag me">Me</span> Review the art in a pull request.</li>
+        <li><span class="tag me">Me</span> Create the app record in App Store Connect once (no API can)</li>
+        <li><span class="tag agent">Agent</span>Write everything up and commit it
+        <ol type="a">
+            <li>Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
+            <li>Turns my assets description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
+            <li>Commits docs to repo</li>
+            <li>Writes the kickoff message for the app's own agent.</li>
+        </ol></li>
       </ol>
-      <div class="gate">Gate: <span>"design approved"</span></div>
     </section>
   </div>
 
-  <h2 class="track">2 &middot; iOS first</h2>
+  <h2 class="track">2 &middot; Build iOS first</h2>
   <div class="stages">
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 1</div>
       <h3>Build iOS</h3>
       <p class="goal">A working iPhone and iPad app that passes every automatic check.</p>
       <ol class="steps">
-        <li><span class="tag agent">Agent</span> Sets up the repo from the template in a first pull request. A bootstrap script sets the app name, Android package name and iOS bundle ID, which can never change after the first upload.</li>
+         <li><span class="tag me">Me</span> Start the app's agent: a new Claude Code remote session with the app repo, the website repo and the shared agent rules checked out, plus the kickoff message. That session owns the app from here on.</li>
+         <li><span class="tag agent">Agent</span> Sets up the repo from the template in a first pull request. A bootstrap script sets the app name, Android package name and iOS bundle ID, which can never change after the first upload.</li>
+        <li><span class="tag agent">Agent</span> Runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
+        <li><span class="tag me">Me</span> Review the art in a pull request and merge when ready.</li>
         <li><span class="tag agent">Agent</span> Builds the app in small pull requests, iPhone and iPad together.</li>
-        <li><span class="tag ci">CI</span> GitHub Actions runs on every pull request: a simulator build and a check that fails if tracking or ad frameworks appear.</li>
-        <li><span class="tag agent">Agent</span> Lead developer review of every pull request against the repo's written rules.</li>
+        <li><span class="tag agent">Agent</span> Lead developer review of code pull requests against the repo's written rules.</li>
         <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback on how it works, looks and feels.</li>
       </ol>
-      <div class="gate">Gate: <span>"ready to test"</span></div>
     </section>
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 2</div>
-      <h3>Test iOS</h3>
-      <p class="goal">Use it on real devices until it feels right.</p>
+      <h3>Build & Test iOS</h3>
+      <p class="goal">Test iOS on real devices and flush out automated coverage</p>
       <ol class="steps">
-        <li><span class="tag ci">CI</span> fastlane signs the build and uploads it to TestFlight.</li>
-        <li><span class="tag agent">Agent</span> Writes a short test checklist: every screen, portrait and landscape, phone and tablet.</li>
-        <li><span class="tag me">Me</span> Test on my iPhone and iPad and give feedback in plain words. This is the first step that leaves the cloud: the remote sessions have no Mac or devices, so real-device testing (and Xcode, when I need it) happens on my own machine.</li>
+        <li><span class="tag agent">Agent</span> Builds tests: every screen, portrait and landscape, phone and tablet.</li>
+        <li><span class="tag me">Me</span> Review the tests and manually test on my iPhone and iPad. This is the first step that leaves the cloud: the remote sessions have no Mac or devices, so real-device testing (and Xcode, when I need it) happens on my own devices.</li>
         <li><span class="tag agent">Agent</span> Turns my notes into issues and fixes, each through the same CI.</li>
+        <li><span class="tag ci">CI</span>Fastlane signs the build and uploads it to TestFlight.</li>
+
       </ol>
-      <div class="gate">Gate: <span>"ship it"</span></div>
     </section>
     <section class="stage" style="--c: var(--stage-2)">
       <div class="num">iOS 3</div>
-      <h3>Release iOS</h3>
+      <h3>Deploy iOS</h3>
       <p class="goal">Live on the App Store.</p>
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Updates the app's privacy and support pages on the website, through a pull request I review.</li>
         <li><span class="tag agent">Agent</span> Writes the store text and privacy answers, paste-ready, and the "What's New" notes.</li>
-        <li><span class="tag me">Me</span> Create the app record in App Store Connect once (no API can) and fill in the forms only a person can.</li>
-        <li><span class="tag ci">CI</span> fastlane creates the App Store version, uploads screenshots and notes, attaches the tested build and submits it for review.</li>
-        <li><span class="tag me">Me</span> Press Release once Apple approves.</li>
+        <li><span class="tag me">Me</span>Fill in the fields only a person can (no API).</li>
+        <li><span class="tag ci">CD</span>Fastlane creates the App Store version, uploads screenshots and notes, attaches the tested build and submits it for review.</li>
       </ol>
-      <div class="gate">Gate: <span>"live on the App Store"</span></div>
     </section>
   </div>
 
@@ -133,7 +137,6 @@
         <li><span class="tag agent">Agent</span> Lead developer review of every pull request.</li>
         <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback.</li>
       </ol>
-      <div class="gate">Gate: <span>"ready to test"</span></div>
     </section>
     <section class="stage" style="--c: var(--stage-3)">
       <div class="num">Android 2</div>
@@ -144,7 +147,6 @@
         <li><span class="tag me">Me</span> Upload the first bundle to internal testing by hand (Google requires it for each new app).</li>
         <li><span class="tag agent">Agent</span> Reads Google's pre-launch report, which runs the app on real devices, and fixes what it finds.</li>
       </ol>
-      <div class="gate">Gate: <span>"ship it"</span></div>
     </section>
   </div>
 
@@ -161,7 +163,6 @@
         <li><span class="tag me">Me</span> Send it for review.</li>
       </ol>
       <p class="goal">After the first release, every build uploads itself to internal testing. I test and promote.</p>
-      <div class="gate">Gate: <span>"live on Google Play"</span></div>
     </section>
   </div>
 
@@ -177,7 +178,6 @@
         <li><span class="tag ci">CI</span> Versioning: semantic versions (1.0.0, 1.0.1, 1.1.0), with the build number taken from the GitHub Actions run number, so it always goes up and nobody edits it.</li>
         <li><span class="tag me">Me</span> Test updates and press release.</li>
       </ol>
-      <div class="gate">Ongoing</div>
     </section>
   </div>
 
