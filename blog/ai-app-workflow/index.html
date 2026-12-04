@@ -72,12 +72,12 @@
             </ol>
         </li>
         <li><span class="tag me">Me</span> Create the repository from the <a href="#template">template</a> and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
-        <li><span class="tag me">Me</span> Create the app record in App Store Connect once (no API can)</li>
-        <li><span class="tag agent">Agent</span> Writes everything up and commit it
+        <li><span class="tag me">Me</span> Create the app records in App Store Connect and Google Play Console once (no API can), with the package name and bundle ID from the chosen name.</li>
+        <li><span class="tag agent">Agent</span> Writes everything up and commits it to the repo
         <ol type="a">
             <li>Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
             <li>Turns my assets description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
-            <li>Commits docs to repo</li>
+            
             <li>Writes the kickoff message for the app's own agent.</li>
         </ol></li>
       </ol>
@@ -157,8 +157,7 @@
       <h3>Release on Google Play</h3>
       <p class="goal">Live on Google Play, with every later build uploading itself.</p>
       <ol class="steps">
-        <li><span class="tag me">Me</span> Create the app in Play Console and confirm the package name, which is permanent.</li>
-        <li><span class="tag me">Me</span> Fill in the App content forms (privacy policy, ads, content rating, data safety) from the agent's paste-ready answers.</li>
+                <li><span class="tag me">Me</span> Fill in the App content forms (privacy policy, ads, content rating, data safety) from the agent's paste-ready answers.</li>
         <li><span class="tag cd">CD</span> fastlane uploads the store listing and screenshots, then promotes the tested build from internal testing to production.</li>
         <li><span class="tag me">Me</span> Send it for review.</li>
       </ol>
