@@ -58,7 +58,7 @@
     <ol>
       <li id="template"><strong>The template repository:</strong> every app starts from one GitHub template with the iOS (SwiftUI, XcodeGen) and Android (Kotlin, Jetpack Compose) projects, the CI/CD workflows, the fastlane setup, store metadata folders, a bootstrap script that sets the permanent app IDs, and the agent rules file. It also ships the <strong>Gemini art setup</strong>: the art script, starter <code>design.md</code> and <code>manifest.json</code> files, and a browser-based fallback for when the API is rate limited. The Gemini API key is saved once as a network secret on the cloud environment, so every new app's agent can generate art with no key setup of its own.</li>
       <li><strong>GitHub Actions (CI and CD):</strong> continuous integration is one workflow per platform that builds and checks every pull request. Continuous delivery is the release workflows I start by hand from the Actions tab, so shipping is a decision, not a side effect of merging. (That makes this continuous <em>delivery</em>, not continuous <em>deployment</em>: nothing goes to the stores without me.)</li>
-      <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo.</li>
+      <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo. Pull-request checks never load a key: only the release workflows do, and they run from <code>main</code> when I start them.</li>
       <li><strong>fastlane:</strong> lanes that sign and upload to TestFlight, submit for App Store review, and upload and promote builds on Google Play. The iOS lane also runs from a Mac with one command, since macOS runners cost about ten times as much as Linux ones.</li>
     </ol>
   </div>
@@ -145,7 +145,7 @@
       <p class="goal">The same app on Android phones and tablets.</p>
       <ol class="steps">
         <li><span class="tag agent">Agent</span> Builds the Android version to match the shipped iOS app, in small pull requests, reusing the art and web pages.</li>
-        <li><span class="tag ci">CI</span> GitHub Actions on every pull request: unit tests, lint, phone and tablet screenshots, a signed release bundle, and a check that fails if the app asks for network or advertising-ID permissions.</li>
+        <li><span class="tag ci">CI</span> GitHub Actions on every pull request: unit tests, lint, phone and tablet screenshots, an unsigned release bundle, and a check that fails if the app asks for network or advertising-ID permissions.</li>
         <li><span class="tag agent">Agent</span> Lead developer review of every pull request.</li>
         <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback.</li>
       </ol>
