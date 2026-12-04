@@ -242,6 +242,9 @@ article ul.plain { list-style: disc; padding-left: 1.25rem; }
 table { width: 100%; border-collapse: collapse; margin: 0 0 1.5rem; font-size: 0.95rem; border: 1px solid var(--rule); }
 th, td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
+pre { overflow-x: auto; background: var(--rule); padding: 0.9em 1em; border-radius: 6px; line-height: 1.45; }
+td code { overflow-wrap: anywhere; }
+pre code { background: none; padding: 0; font-size: 0.85em; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--rule); padding: 0.1em 0.35em; border-radius: 4px; }
 main.sub > h1, article > h1 { font-size: 1.75rem; margin-top: 0; }
 .byline { color: var(--muted); font-size: 0.95rem; margin: 0 0 1.5rem; }
@@ -267,3 +270,37 @@ main.sub > h1, article > h1 { font-size: 1.75rem; margin-top: 0; }
 .contact-form .btn:disabled { opacity: 0.6; cursor: default; }
 .cf-hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .form-status { color: var(--muted); margin: 0.25rem 0 0; min-height: 1.5em; }
+
+/* Flow diagram (blog/ai-app-workflow): stacked stage cards with numbered
+   steps tagged by who does them, a gate pill, and summary boxes. */
+:root { --stage-1: #6b4fbb; --stage-2: #2b6fb8; --stage-3: #2e9b6e; --stage-4: #237a8a; --stage-5: #566573; --soft: #f3f6f9; --tool-ci: #475569; --tool-ci-bg: #eef1f4; --tool-cd: #b45309; --tool-cd-bg: #fdf1e3; }
+@media (prefers-color-scheme: dark) { :root { --stage-1: #b9a6f2; --stage-2: #7fc3e8; --stage-3: #7fd6ae; --stage-4: #79c9c9; --stage-5: #94a3b0; --soft: #16232e; --tool-ci: #b6c2cf; --tool-ci-bg: #1c2a36; --tool-cd: #f2b46b; --tool-cd-bg: #2a1f12; } }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.85rem; color: var(--muted); margin: 1.25rem 0 0.5rem; }
+.flow-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+article h2.track { font-size: 1.05rem; color: var(--muted); margin: 2.25rem 0 0.75rem; letter-spacing: 0; }
+.stages { display: flex; flex-direction: column; gap: 0.9rem; }
+.stage { --c: var(--stage-1); position: relative; display: flex; flex-direction: column; gap: 0.6rem; background: var(--bg); border: 1px solid var(--rule); border-radius: 14px; padding: 1.4rem 1.25rem 1.1rem; box-shadow: var(--lift); overflow: hidden; }
+.stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--c); }
+.stage .num { font-family: var(--display); font-size: 0.78rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+article .stage h3 { margin: 0; font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.stage .goal { margin: 0; font-size: 0.92rem; color: var(--muted); }
+article ol.steps { margin: 0.25rem 0 0; padding-left: 1.4rem; font-size: 0.95rem; line-height: 1.55; }
+article ol.steps > li { padding: 0.25rem 0; border: 0; }
+.tag { display: inline-block; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 999px; padding: 0.05rem 0.5rem; margin-right: 0.2rem; vertical-align: 0.12em; }
+.tag.agent { background: var(--c, var(--stage-1)); color: var(--accent-ink); }
+.flow-legend .tag { font-style: normal; }
+.flow-legend .tag.agent { background: var(--accent); }
+.tag.me { background: var(--fg); color: var(--bg); }
+.tag.ci, .tag.cd { border-radius: 4px; border: 1px solid; }
+.tag.ci { background: var(--tool-ci-bg); color: var(--tool-ci); border-color: var(--tool-ci); }
+.tag.cd { background: var(--tool-cd-bg); color: var(--tool-cd); border-color: var(--tool-cd); }
+.gate { margin-top: 0.3rem; align-self: flex-start; font-size: 0.82rem; font-weight: 700; background: var(--soft); border-radius: 999px; padding: 0.3rem 0.8rem; }
+.gate span { font-weight: 400; color: var(--muted); font-style: italic; }
+.box { background: var(--soft); border-radius: 14px; padding: 1.1rem 1.25rem; margin: 0 0 0.9rem; }
+article .box h3 { margin: 0 0 0.4rem; font-family: var(--display); font-size: 1.08rem; font-weight: 600; }
+.box p { margin: 0 0 0.4rem; font-size: 0.95rem; }
+.box ul, .box ol { margin: 0; padding-left: 1.2rem; font-size: 0.95rem; }
+.box ul { list-style: disc; }
+.box li, .box li:last-child { border: 0; padding: 0.15rem 0; }
+.box.outline { background: var(--bg); border: 1px solid var(--rule); }
+.box ol + p, .box ul + p { margin-top: 0.7rem; }

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI-Assisted iOS &amp; Android Workflow</title>
+<meta name="description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
+<link rel="canonical" href="https://gebhardtechnology.com/blog/ai-app-workflow/">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101b24" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://gebhardtechnology.com/blog/ai-app-workflow/">
+<meta property="og:title" content="My AI-Assisted iOS &amp; Android Workflow">
+<meta property="og:description" content="How I ship native iOS and Android apps with AI agents, stage by stage: GitHub Actions for CI and releases, GitHub secrets for signing keys, and fastlane for the App Store and Google Play.">
+<meta property="og:image" content="https://gebhardtechnology.com/brand/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="My AI-Assisted iOS &amp; Android Workflow">
+<meta property="og:site_name" content="Gebhard Technology">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"My AI-Assisted iOS & Android Workflow","author":{"@type":"Person","name":"Becca Black","url":"https://www.linkedin.com/in/rlgeb"},"publisher":{"@type":"Organization","name":"Gebhard Technology","url":"https://gebhardtechnology.com/"},"datePublished":"2026-12-02","mainEntityOfPage":"https://gebhardtechnology.com/blog/ai-app-workflow/"}
+</script>
+<link rel="preload" href="../../fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="bar">
+    <a class="wordmark" href="../../index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../../brand/logo-horizontal-reversed.svg"><img src="../../brand/logo-horizontal.svg" alt="Gebhard Technology" width="195" height="30"></picture></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../index.html#services">Services</a>
+      <a href="../index.html">Blog</a>
+      <a href="../../index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="sub" id="main" tabindex="-1">
+  <article>
+  <h1>My AI-Assisted iOS &amp; Android Workflow</h1>
+  <p class="byline">By Becca Black &middot; December 2026</p>
+
+  <p>I wanted to see how far AI agents could take me on a platform I hadn't used since college, while keeping costs low.</p>
+
+  <p>Every app follows the same path: design once, build, test and release iOS first followed by Android ports. A business agent starts each app, the app's own agent builds it, and a lead developer agent reviews every pull request. The agents run in <strong>Claude Code remote sessions</strong>: cloud sessions, each with its own container and the git repos it needs checked out. I can follow and steer it from my phone or laptop. I review and merge all code myself: nothing reaches <code>main</code> without my approval. I also test on real devices and make the calls only a person can make.</p>
+
+  <p>Three tools do the release work: <strong>GitHub Actions</strong> checks and builds every change, <strong>GitHub secrets</strong> hold the signing keys and store credentials, and <strong>fastlane</strong> talks to the App Store and Google Play.</p>
+
+  <h2 class="track" id="setup">One-time setup that makes Release mostly automatic</h2>
+  <div class="box outline">
+    <ol>
+      <li id="template"><strong>The template repository:</strong> every app starts from one GitHub template with the iOS (SwiftUI, XcodeGen) and Android (Kotlin, Jetpack Compose) projects, the CI/CD workflows, the fastlane setup, store metadata folders, a bootstrap script that sets the permanent app IDs, and the agent rules file. It also ships the <strong>Gemini art setup</strong>: the art script, starter <code>design.md</code> and <code>manifest.json</code> files, and a browser-based fallback for when the API is rate limited. The Gemini API key is saved once as a network secret on the cloud environment, so every new app's agent can generate art with no key setup of its own.</li>
+      <li><strong>GitHub Actions (CI and CD):</strong> continuous integration is one workflow per platform that builds and checks every pull request. Continuous delivery differs by platform. On Android, release workflows I start by hand from the Actions tab build, sign and upload to Google Play. On iOS, the TestFlight upload runs from my Mac with one command (macOS runners cost about ten times as much as Linux ones), and a workflow I start by hand submits the build for App Store review. Either way, shipping is a decision, not a side effect of merging. (That makes this continuous <em>delivery</em>, not continuous <em>deployment</em>: nothing goes to the stores without me.)</li>
+      <li><strong>Secrets (10 per app):</strong> five for Android (the upload keystore, its passwords and alias, and a Google Play service account key) and five for Apple (an App Store Connect API key, its key ID and issuer ID, and the distribution certificate with its password). They can be set once as organization secrets and shared by every repo. Pull-request checks never load a key: only the release workflows do, and they run from <code>main</code> when I start them. The iOS TestFlight upload uses the keys on my Mac instead.</li>
+      <li><strong>fastlane:</strong> lanes that sign and upload to TestFlight, submit for App Store review, and upload and promote builds on Google Play. The iOS TestFlight lane runs from my Mac, signing with the certificate in my keychain; the same lane could run on GitHub's macOS runners when the cost is worth it.</li>
+    </ol>
+  </div>
+
+  <div class="flow-legend" aria-hidden="true">
+    <span><i class="tag agent">Agent</i> an AI agent</span>
+    <span><i class="tag me">Me</i> a person</span>
+    <span><i class="tag ci">CI</i> GitHub Actions checks every change</span>
+    <span><i class="tag cd">CD</i> fastlane delivers builds to testers and the stores</span>
+  </div>
+
+  <h2 class="track">1 &middot; Design</h2>
+  <div class="stages">
+    <section class="stage">
+      <h3>Design</h3>
+      <p class="goal">Know exactly what we're building and how it looks before any code.</p>
+      <ol class="steps">
+        <li><span class="tag me">Me</span> <span class="tag agent">Agent</span> Pick the next idea with the business agent, then go back and forth on the 
+            <ol type="a">
+                <li><b>MVP features & UI</b> until both are tight</li>
+                <li><b>Name</b> checked against both stores and trademarks</li>
+                <li><b>Style and images</b>: I describe what I want up front (medium, mood, colors, what each screen needs), then prove the look in the Gemini app with a few anchor images</li>
+            </ol>
+        </li>
+        <li><span class="tag me">Me</span> Create the repository from the <a href="#template">template</a> and add the ten secrets from the password manager (see <a href="#setup">one-time setup</a>).</li>
+        <li><span class="tag me">Me</span> Create the app records in App Store Connect and Google Play Console once (no API can), with the package name and bundle ID from the chosen name.</li>
+        <li><span class="tag agent">Agent</span> Writes everything up and commits it to the repo
+        <ol type="a">
+            <li>Turns the agreed MVP into the spec: screens, features, what's stored on the device, what "done" means.</li>
+            <li>Turns my assets description into the style lock (<code>design.md</code>) and the asset queue (<code>manifest.json</code>), described <a href="#art">below</a>.</li>
+            
+            <li>Writes the kickoff message for the app's own agent.</li>
+        </ol></li>
+      </ol>
+    </section>
+  </div>
+
+  <h2 class="track">2 &middot; iOS first</h2>
+  <div class="stages">
+    <section class="stage" style="--c: var(--stage-2)">
+      <div class="num">iOS 1</div>
+      <h3>Build iOS</h3>
+      <p class="goal">A working iPhone and iPad app that passes every automatic check.</p>
+      <ol class="steps">
+         <li><span class="tag me">Me</span> Start the app's agent: a new Claude Code remote session with the app repo, the website repo and the shared agent rules checked out, plus the kickoff message. That session owns the app from here on.</li>
+         <li><span class="tag agent">Agent</span> Runs the template's bootstrap script in a first pull request: it sets the app name, Android package name and iOS bundle ID, which can never change after the first upload.</li>
+        <li><span class="tag agent">Agent</span> Runs the art script, which makes the rest of the art through the Gemini image API, one asset at a time.</li>
+        <li><span class="tag me">Me</span> Review the art in a pull request and merge when ready.</li>
+        <li><span class="tag agent">Agent</span> Builds the app in small pull requests, iPhone and iPad together.</li>
+        <li><span class="tag ci">CI</span> GitHub Actions on every pull request: a build and a check that fails if tracking or ad frameworks appear.</li>
+        <li><span class="tag agent">Agent</span> Lead developer review of code pull requests against the repo's written rules.</li>
+        <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback on how it works, looks and feels.</li>
+      </ol>
+    </section>
+    <section class="stage" style="--c: var(--stage-2)">
+      <div class="num">iOS 2</div>
+      <h3>Test iOS</h3>
+      <p class="goal">Test iOS on real devices and flesh out automated coverage</p>
+      <ol class="steps">
+        <li><span class="tag agent">Agent</span> Builds tests: every screen, portrait and landscape, phone and tablet.</li>
+        <li><span class="tag cd">CD</span> fastlane, run from my Mac with one command, signs the build and uploads it to TestFlight.</li>
+        <li><span class="tag me">Me</span> Review the tests and manually test on my iPhone and iPad. This is the first step that leaves the cloud: the remote sessions have no Mac or devices, so real-device testing (and Xcode, when I need it) happens on my own devices.</li>
+        <li><span class="tag agent">Agent</span> Turns my notes into issues and fixes, each through the same CI.</li>
+      </ol>
+    </section>
+    <section class="stage" style="--c: var(--stage-2)">
+      <div class="num">iOS 3</div>
+      <h3>Release iOS</h3>
+      <p class="goal">Live on the App Store.</p>
+      <ol class="steps">
+        <li><span class="tag agent">Agent</span> Updates the app's privacy and support pages on the website, through a pull request I review.</li>
+        <li><span class="tag agent">Agent</span> Writes the store text and privacy answers, paste-ready, and the "What's New" notes.</li>
+        <li><span class="tag me">Me</span> Fill in the fields only a person can (no API).</li>
+        <li><span class="tag cd">CD</span> fastlane creates the App Store version, uploads screenshots and notes, attaches the tested build and submits it for review.</li>
+      </ol>
+    </section>
+  </div>
+
+  <h2 class="track">3 &middot; Then Android</h2>
+  <div class="stages">
+    <section class="stage" style="--c: var(--stage-3)">
+      <div class="num">Android 1</div>
+      <h3>Build Android</h3>
+      <p class="goal">The same app on Android phones and tablets.</p>
+      <ol class="steps">
+        <li><span class="tag agent">Agent</span> Builds the Android version to match the shipped iOS app, in small pull requests, reusing the art and web pages.</li>
+        <li><span class="tag ci">CI</span> GitHub Actions on every pull request: unit tests, lint, phone and tablet screenshots, an unsigned release bundle, and a check that fails if the app asks for network or advertising-ID permissions.</li>
+        <li><span class="tag agent">Agent</span> Lead developer review of every pull request.</li>
+        <li><span class="tag me">Me</span> Review and merge every pull request, and give feedback.</li>
+      </ol>
+    </section>
+    <section class="stage" style="--c: var(--stage-3)">
+      <div class="num">Android 2</div>
+      <h3>Test Android</h3>
+      <p class="goal">Checked in the emulator and on Google's test devices.</p>
+      <ol class="steps">
+        <li><span class="tag me">Me</span> Run each pull request in the Android emulator before merging.</li>
+        <li><span class="tag me">Me</span> Upload the first bundle to internal testing by hand (Google requires it for each new app).</li>
+        <li><span class="tag agent">Agent</span> Reads Google's pre-launch report, which runs the app on real devices, and fixes what it finds.</li>
+      </ol>
+    </section>
+    <section class="stage" style="--c: var(--stage-3)">
+      <div class="num">Android 3</div>
+      <h3>Release Android</h3>
+      <p class="goal">Live on Google Play, with every later build uploading itself.</p>
+      <ol class="steps">
+                <li><span class="tag me">Me</span> Fill in the App content forms (privacy policy, ads, content rating, data safety) from the agent's paste-ready answers.</li>
+        <li><span class="tag cd">CD</span> fastlane uploads the store listing and screenshots, then promotes the tested build from internal testing to production.</li>
+        <li><span class="tag me">Me</span> Send it for review.</li>
+      </ol>
+      <p class="goal">After the first release, every build uploads itself to internal testing. I test and promote.</p>
+    </section>
+  </div>
+
+  <h2 class="track">4 &middot; Maintain both</h2>
+  <div class="stages">
+    <section class="stage" style="--c: var(--stage-5)">
+      <h3>Maintain</h3>
+      <p class="goal">Apps keep working, stay allowed in the stores and get better.</p>
+      <ol class="steps">
+        <li><span class="tag agent">Agent</span> Monthly health check: CI still green, dependency updates, crash reports from the stores' own consoles.</li>
+        <li><span class="tag agent">Agent</span> Rebuilds a month before the store deadlines: a new Xcode and SDK each spring, a new Android target each August.</li>
+        <li><span class="tag agent">Agent</span> Moves fixes that help every app into the template.</li>
+        <li><span class="tag cd">CD</span> Versioning: semantic versions (1.0.0, 1.0.1, 1.1.0), with the build number taken from the GitHub Actions run number, so it always goes up and nobody edits it.</li>
+        <li><span class="tag me">Me</span> Test updates and press release.</li>
+      </ol>
+    </section>
+  </div>
+
+  <h2 class="track" id="art">Generating the art with Gemini</h2>
+  <div class="box outline">
+    <p>App art comes from Google's Gemini image model, driven by a small script in the template rather than a chat window, so a whole set looks like one batch.</p>
+    <ol>
+      <li><strong>I describe it up front.</strong> Before anything is generated, I write down the style and the images I want: the medium, mood, colors and what each screen needs. The agent works from that, not from guesses.</li>
+      <li><strong>Anchor images.</strong> I try the look by hand in the Gemini app until a few images feel right. Those become reference images for everything else.</li>
+      <li><strong>A style lock.</strong> <code>design.md</code> holds the rules added to every prompt: the medium, the background, exact color descriptions, and negative constraints such as "no outlines, no text, no watermarks".</li>
+      <li><strong>An asset queue.</strong> <code>manifest.json</code> lists every image the app needs, made from the spec: an id, output path, reference images, scene prompt, aspect ratio and status.</li>
+      <li><strong>The agent runs the script.</strong> Once the repo is generated, the agent starts the art script, which works the queue. For each pending asset it sends the scene prompt, the style lock and the reference images to the Gemini API, saves the result at the right path and size, logs the prompt and output, and marks it done. A rejected image goes back in the queue with a revised prompt.</li>
+      <li><strong>Review in a pull request.</strong> Accepted images and the run log are committed to a branch, so I can review the whole set, even from a phone, before it merges.</li>
+      <li><strong>The key stays out of reach.</strong> The Gemini API key is saved as a network secret on the agent's environment, and a proxy adds it to requests to Google's API. It is never in a file, an environment variable or a prompt.</li>
+    </ol>
+    <p>When the API is rate limited, the same queue can be worked through the Gemini web app instead, with the same style lock and checks.</p>
+  </div>
+
+  <h2 class="track" id="cost">What it costs</h2>
+  <div class="box outline">
+    <p>I run this on a deliberately low-cost setup:</p>
+    <table>
+      <thead><tr><th>Item</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Claude subscription (the agents and their remote sessions)</td><td>Already paid for ($20 a month)</td></tr>
+        <tr><td>Apple Developer Program</td><td>$99 a year</td></tr>
+        <tr><td>Google Play developer account</td><td>$25 once</td></tr>
+        <tr><td>Gemini image API</td><td>Free credits</td></tr>
+        <tr><td>GitHub, including Actions (2,000 free minutes a month for private repos)</td><td>Free</td></tr>
+        <tr><td>fastlane, Xcode, Android Studio and the emulator, TestFlight</td><td>Free</td></tr>
+        <tr><td>Website on GitHub Pages, DNS and email routing on Cloudflare</td><td>Free</td></tr>
+        <tr><td>Domain name</td><td>Already paid for (about $10 a year)</td></tr>
+        <tr><td>Password manager for the keys</td><td>Already paid for (about $3 a month)</td></tr>
+      </tbody>
+    </table>
+    <p>That is about $99 a year in new costs, plus $25 once. Claude, the domain, password manager, Mac and iPhone are things I already pay for or own. I could automate more, such as running iOS releases entirely on GitHub's macOS runners, testing on cloud device farms, or paying for more agent capacity, but for now I opt for the low-cost setup and do those few steps myself.</p>
+  </div>
+
+  <div class="box">
+    <h3>Lessons</h3>
+    <ul>
+      <li><strong>Start from a template.</strong> Build the pipeline once; every app inherits it.</li>
+      <li><strong>Encode rules as checks.</strong> A rule in a prompt is followed most of the time; a failing CI check is followed every time.</li>
+      <li><strong>Make releases boring.</strong> Once signing, versioning and uploads are scripted, a release is a button and a review.</li>
+      <li><strong>Lock the style before generating.</strong> A written style lock and reference images do more for consistency than any single prompt.</li>
+      <li><strong>Get the name right the first time.</strong> The name sets the package name and bundle ID, which can never change after the first upload, plus the store listings and web pages. Check it against both stores and trademarks before creating the repo.</li>
+      <li><strong>Keep a person at every handoff.</strong> Agents move fast inside a stage; I review, merge and decide when it's done.</li>
+    </ul>
+  </div>
+
+  <p>Gebhard Technology helps teams set up CI/CD, release automation and AI-assisted development, and review what it produces. <a href="../../index.html#contact">Get in touch</a>.</p>
+  </article>
+
+  <p><a href="../index.html">More from the blog</a></p>
+
+</main>
+
+<footer class="site-footer">
+  <div class="bar">&copy; 2026 Gebhard Technology LLC</div>
+</footer>
+</body>
+</html>
