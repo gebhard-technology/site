@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign-in code | Gebhard Technology</title>
+<meta name="description" content="Shows the sign-in code after connecting one of our own accounts to our posting tool.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="bar">
+    <a class="wordmark" href="../index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../brand/logo-horizontal-reversed.svg"><img src="../brand/logo-horizontal.svg" alt="Gebhard Technology" width="195" height="30"></picture></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../index.html#services">Services</a>
+      <a href="../index.html">Blog</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="sub" id="main">
+  <article>
+  <h1>Sign-in code</h1>
+  <p id="msg">This page shows the code a platform sends back after you approve our posting tool. Copy it into <code>tools/auth.py</code>.</p>
+  <p><code id="code" style="font-size:1rem;word-break:break-all"></code></p>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var code = q.get("code"), err = q.get("error_description") || q.get("error");
+      if (code) { document.getElementById("code").textContent = code; document.getElementById("msg").textContent = "Copy this code into tools/auth.py, then close this page. It works once and expires in a few minutes."; }
+      else if (err) { document.getElementById("msg").textContent = "The platform returned an error: " + err; }
+      history.replaceState(null, "", location.pathname);
+    })();
+  </script>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="bar">&copy; 2026 Gebhard Technology LLC</div>
+</footer>
+</body>
+</html>
