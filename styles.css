@@ -229,6 +229,40 @@ li p + p { margin-top: 0.75rem; }
   border-radius: 22%;
 }
 
+/* Littles blog: posts follow the littles look, so headings are Bgebs rather
+   than Outfit. Bgebs is 400 weight, so green needs the 1.5625rem large-text
+   floor and not the 14pt-bold one; see the note on h1. */
+.littles article h2,
+.littles .posts > li h2 {
+  font: 400 clamp(1.6rem, 4.2vw, 1.95rem)/1.15 "Bgebs", var(--display);
+  letter-spacing: normal;
+  text-transform: none;
+}
+.littles article h2 { color: var(--green); margin: 2.5rem 0 0.9rem; }
+.littles .posts > li h2 { margin-bottom: 0.5rem; }
+.littles .posts > li h2 a { border-bottom: 0; }
+.littles .posts > li h2 a:hover { border-bottom: 1px solid currentColor; }
+.littles article h3 {
+  font-family: var(--display);
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.4rem;
+}
+.post-figure { margin: 0 0 2rem; }
+.post-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+  background: var(--rule);
+}
+.post-figure figcaption {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.7rem;
+}
+
 /* Contact */
 .contact { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
 
