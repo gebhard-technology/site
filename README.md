@@ -18,8 +18,9 @@ Then visit http://localhost:8000.
 | Path | What it is |
 | --- | --- |
 | `index.html` | Main page |
-| `styles.css` | Styles for the main page and the blog |
+| `styles.css` | Styles for the main page, the littles page, and both blogs |
 | `blog/` | Blog index and posts |
+| `littles/` | Kids' apps landing page and its own blog |
 | `brand/` | Logo lockups, the square mark, and the 1200x630 social card |
 | `fonts/` | Outfit, Bgebs and Fraunces, self-hosted so there is no third-party request |
 | `getting-ready/`, `snow-pup-sleeps/`, `daily-routines/` | App pages, each self-contained with its own styles |
