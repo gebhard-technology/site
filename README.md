@@ -23,7 +23,7 @@ Then visit http://localhost:8000.
 | `littles/` | Kids' apps landing page and its own blog |
 | `brand/` | Logo lockups, the square mark, and the 1200x630 social card |
 | `fonts/` | Outfit, Bgebs and Fraunces, self-hosted so there is no third-party request |
-| `getting-ready/`, `snow-pup-sleeps/`, `daily-routines/` | App pages, each self-contained with its own styles |
+| `getting-ready/`, `snow-pup-sleeps/`, `daily-routines/`, `little-photos/`, `little-picture-cards/` | App pages, each self-contained with its own styles |
 
 The app pages are deliberately styled on their own and do not share `styles.css`.
 
